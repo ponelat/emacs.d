@@ -1,0 +1,294 @@
+
+#+STARTUP: showall
+#+TITLE: Emacs Configuration
+#+PROPERTY: header-args :tangle README.el
+
+This is my (new) Emacs config. Based on literate style.
+I want it to be manipulable by AI, easy to debug and clean. 
+
+* Recommended Packages/Snippets to Have As Early as Possible
+
+I need to figure out a way to load up the README.el file when an error occurs.
+And make the whole process of debugging init.el (later README.org) easier. 
+
+** Notes and keybindings for the debugger
+#+begin_src emacs-lisp
+  ;; If you need to debug, here are some utilities.
+  ;; C-M-f -> forward-sexp
+  ;; C-M-b -> backward-sexp
+  ;; C-M-u -> backward-up-list
+  ;; C-M-d -> down-list
+  ;; C-x C-e -> eval-last-sexp
+  (define-key emacs-lisp-mode-map "C-x C-E" #'eval-buffer)
+  (global-set-key  (kbd "C-x RET RET") (lambda () (interactive) (revert-buffer t t nil)))
+#+end_src
+
+* COMMENT Constants
+
+#+begin_src emacs-lisp
+ 
+#+end_src
+
+* Use package stuff
+
+Crash course on =use-package=: https://batsov.com/articles/2025/04/17/using-use-package-the-right-way/
+
+This is the default behaviour, but making it explicit will help me remember it.
+You can write:
+~:hook (after-init . foo-mode)~
+Which translates to
+~:hook (after-init-hook . foo-mode)~
+#+begin_src emacs-lisp
+  (setopt use-package-hook-name-suffix "-hook")
+#+end_src
+
+** COMMENT Installing stuff
+TODO: I don't know what this does.
+#+begin_src emacs-lisp
+  (setq load-prefer-newer t)
+#+end_src
+
+* Littering files
+This helps make consistent the various custom and variable files that Emacs and Emacs packages generated.
+#+begin_src emacs-lisp
+  (use-package no-littering :ensure t :demand t)
+#+end_src
+
+* Emacs Built-Ins
+Going to configure all the built in packages first
+And any third party lib that are related to it will go under them.
+
+** Debugging stuff
+#+begin_src emacs-lisp
+  ;; Useful for when commenting with ";;" isn't.
+  (defmacro comment (&rest body)
+    "Comment out sexp (BODY)."
+    nil)
+#+end_src
+
+** TODO Emacs Defaults
+Customizing some things that should be defaults ¯\_(ツ)_/¯
+#+begin_src emacs-lisp
+  ;; Customize default emacs
+  (use-package emacs
+    :ensure nil
+    :defer
+    :hook ((after-init . pending-delete-mode)
+           (after-init . toggle-frame-maximized)
+           (after-init . (lambda () (scroll-bar-mode -1)))
+           (after-init . (lambda () (window-divider-mode -1)))
+           (prog-mode . (lambda () (setq-local show-trailing-whitespace t))))
+    :custom
+    ;; flash the frame to represent a bell.
+    (visible-bell t)
+    (enable-recursive-minibuffers t)
+    (debugger-stack-frame-as-list t)
+    (narrow-to-defun-include-comments t)
+    (use-short-answers t)
+    ;; TODO: Add custom dir
+
+  )
+#+end_src
+
+* Evil vim
+** Main
+The simplest evil I can muster.
+
+I need to figure out: =(evil-mode . (lambda () (interactive) (modify-syntax-entry (string-to-char "-+*/=<>%&|_^$!~?") "w")))=
+                    
+#+begin_src emacs-lisp
+  (use-package evil
+    :custom (evil-undo-system 'undo-redo)
+    :hook (after-init . evil-mode))
+#+end_src
+* Files and Dired
+#+begin_src emacs-lisp
+(use-package dired
+  :ensure nil
+  :defer
+  :hook ((dired-mode . dired-hide-details-mode)
+         (dired-mode . hl-line-mode))
+  :custom
+  (dired-do-revert-buffer t)
+  (dired-auto-revert-buffer t)
+  (delete-by-moving-to-trash t)
+  (dired-mouse-drag-files t)
+  (dired-dwim-target t)
+  (dired-listing-switches "-AlhoF --group-directories-first"))
+
+(use-package all-the-icons-dired
+  :ensure t
+  :defer
+  :hook (dired-mode . all-the-icons-dired-mode)
+  :custom
+  (all-the-icons-dired-monochrome nil))
+
+(use-package files
+  :ensure nil
+  :defer t
+  :custom
+  ;; Don't have backup
+  (backup-inhibited t)
+  ;; Don't save anything.
+  (auto-save-default nil)
+  ;; If file doesn't end with a newline on save, automatically add one.
+  (require-final-newline t))
+#+end_src
+* COMMENT AI
+
+#+begin_src emacs-lisp
+
+  (use-package gptel
+    :ensure t
+    :config
+    (setq gptel-api-key (ponelat/get-api-key "api.openai.com")))
+
+#+end_src
+
+* Completions
+** Fuzzy filtering of completion libs (orderless)
+I'd perfer =fzf= style, but orderless is good enough for now.
+#+begin_src emacs-lisp
+  (use-package orderless
+    :ensure t
+    :custom
+    (completion-styles '(orderless)))
+  #+end_src
+** Vertico is for the minibuffer completions
+#+begin_src emacs-lisp
+  (use-package vertico
+    :ensure t
+    :custom (vertico-cycle t)
+    :hook ((rfn-eshadow-update-overlay . vertico-directory-tidy)
+         (after-init . vertico-mode)))
+#+end_src
+* Keybindings
+
+#+begin_src emacs-lisp
+  (use-package which-key
+    :ensure t
+    :hook (after-init . which-key-mode)
+    :custom
+    (which-key-idle-delay 2))
+#+end_src
+* Themes
+Use Doom Themes since they have built in support for Solaire Mode
+#+begin_src emacs-lisp
+  (use-package doom-themes
+    :ensure t
+    :hook (emacs-startup . (lambda () (load-theme 'leuven)))
+    :custom
+    (doom-gruvbox-brighter-comments t)
+    :config
+    ;; Global settings (defaults)
+    (setopt doom-themes-enable-bold t    ; if nil, bold is universally disabled
+            doom-themes-enable-italic t) ; if nil, italics is universally disabled
+
+    ;; Enable flashing mode-line on errors
+    (doom-themes-visual-bell-config)
+    ;; Corrects (and improves) org-mode's native fontification.
+    (doom-themes-org-config))
+#+end_src
+
+* Org
+#+begin_src emacs-lisp
+  (use-package org
+    :defer t
+    :custom
+    ;; Make sure we see syntax highlighting
+    (org-src-fontify-natively t)
+    ;; Should everything be hidden?
+    (org-startup-folded t)
+    (org-M-RET-may-split-line '((default . nil)))
+    ;; Hide stars
+    (org-hide-leading-stars t)
+    (org-hide-emphasis-markers nil)
+    ;; Show as utf-8 chars
+    (org-pretty-entities t)
+    ;; Don't indent the stars
+    (org-startup-indented nil)
+    (org-list-allow-alphabetical t)
+    (org-image-actual-width nil)
+    ;;
+    (org-fontify-whole-heading-line t)
+    (org-fontify-done-headline t)
+    ;;
+    (org-fontify-quote-and-verse-blocks t)
+    ;; See down arrow instead of "..." when we have subtrees
+    ;; (org-ellipsis "⤵")
+    ;; catch invisible edit
+    ( org-catch-invisible-edits 'show-and-error)
+    ;; What is this?? 
+    ;; (org-special-ctrl-a/e t)
+    (org-insert-heading-respect-content t)
+    :hook ((org-mode . org-indent-mode)
+           (org-mode . org-display-inline-images)
+           (org-mode . org-display-inline-images))
+    :config
+    (org-babel-do-load-languages
+     'org-babel-load-languages
+     '((emacs-lisp . t)
+       (shell . t)))
+    ;; TODO: Save history throughout sessions
+    )
+#+end_src
+** Org indent
+#+begin_src emacs-lisp
+  (use-package org-indent
+    :ensure nil
+    :after org
+    :diminish
+    :custom
+    (org-indent-mode-turns-on-hiding-stars nil))
+#+end_src
+
+** Evil Org
+#+begin_src emacs-lisp
+  (use-package evil-org
+    :ensure t
+    :after (evil org)
+    :hook (org-mode . (lambda () (evil-org-mode 1)))
+    :config
+    (require 'evil-org-agenda)
+    (evil-org-agenda-set-keys))
+#+end_src 
+
+I want to include lisp symbols as "word" in evil mode
+(modify-syntax-entry (string-to-char "-+*/=<>%&|_^$!~?") "w")
+
+* COMMENT TODOs
+I'd like to explore how AI will interact with this config.
+SOme ideas
+** Expose an MCP, which is just a list of commands.
+We can make this a convention or registry of interact commands in emacs.
+E.g., `mcp/add-or-modify-keybinding`
+** How to document things? How to explore both Emacs docs and 
+** How to consider behaviour changes?
+So watching Protesilaos's thing (https://www.youtube.com/watch?v=1-UIzYPn38s&t=858s)
+I noticed how he introduced rules to the display-buffer alist. Where he could have `occur` mode take up a new frame, or not depending on how much space he had.
+
+I'm also thinking about auto-trimming text to fit 80 columns.
+
+In both of these cases, I bump into it, and I'd like to "add behaviour" to emacs.
+
+My flow might go something like this:
+*** "Oooh, I want it to behave like this"
+*** Describe the new behaviour rule.
+When I'm in org mode, ensure that text is trimmed to 80 columns.
+*** This would use the MCP to call the predefined functions, or it would hit suggest some arbitrary code
+*** Next would be testing, call it QA.
+This would involve an environment (new Emacs?) that's resetable.
+Together we'd set it up, so "Let's start with scratch buffer and an org file that we can open."
+I then execute opening the buffer, and it works/doesn't work. If it doesn't, I can say as much. All the relevant side affects are added to context (*Messages*, *Errors*, etc), along with the audit log of Emacs actoins and user actions.
+We'd also need to record the success cases, for the next step.
+*** With the QA done, it then looks to reduce the manual steps down to a codified test case, that can run quickly.
+This test case includes the QA environment, in case we want to get back into it, and varying degrees of tests for from smoke test (run all the time) to fuzzy testing (covering as many cases as possible).
+This is the digest stage.
+
+** I'd like to be able to jump to places. With TODOs or something. To get RE-Excited and quickly get back into flow state.
+Getting back into flow state. And seeing the loose threads (TODOs) that need pulling. Or digesting.
+
+* End
+;;; Local Variables: ***
+;;; eval: (add-hook 'after-save-hook #'org-babel-tangle nil t) ***
+;;; End: ***
