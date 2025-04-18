@@ -23,5 +23,4 @@
 
 ;; TODO: Wrap this in a try-catch, so we can open the README.el to debug the issue.
 (load (locate-user-emacs-file "README.el"))
-
 ;; TODO: If README.el doesn't exist, tangle it. 

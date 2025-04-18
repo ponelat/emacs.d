@@ -1,5 +1,4 @@
-
-#+STARTUP: showall
+#+STARTUP: indent
 #+TITLE: Emacs Configuration
 #+PROPERTY: header-args :tangle README.el
 
@@ -23,12 +22,6 @@ And make the whole process of debugging init.el (later README.org) easier.
   (global-set-key  (kbd "C-x RET RET") (lambda () (interactive) (revert-buffer t t nil)))
 #+end_src
 
-* COMMENT Constants
-
-#+begin_src emacs-lisp
- 
-#+end_src
-
 * Use package stuff
 
 Crash course on =use-package=: https://batsov.com/articles/2025/04/17/using-use-package-the-right-way/
@@ -42,7 +35,7 @@ Which translates to
   (setopt use-package-hook-name-suffix "-hook")
 #+end_src
 
-** COMMENT Installing stuff
+** Installing stuff
 TODO: I don't know what this does.
 #+begin_src emacs-lisp
   (setq load-prefer-newer t)
@@ -66,18 +59,13 @@ And any third party lib that are related to it will go under them.
     nil)
 #+end_src
 
-** TODO Emacs Defaults
+** Emacs Defaults
 Customizing some things that should be defaults ¯\_(ツ)_/¯
 #+begin_src emacs-lisp
   ;; Customize default emacs
   (use-package emacs
     :ensure nil
-    :defer
-    :hook ((after-init . pending-delete-mode)
-           (after-init . toggle-frame-maximized)
-           (after-init . (lambda () (scroll-bar-mode -1)))
-           (after-init . (lambda () (window-divider-mode -1)))
-           (prog-mode . (lambda () (setq-local show-trailing-whitespace t))))
+    :defer t
     :custom
     ;; flash the frame to represent a bell.
     (visible-bell t)
@@ -85,10 +73,30 @@ Customizing some things that should be defaults ¯\_(ツ)_/¯
     (debugger-stack-frame-as-list t)
     (narrow-to-defun-include-comments t)
     (use-short-answers t)
-    ;; TODO: Add custom dir
+    ;; This makes Tab trigger auto-complete
+    (tab-always-indent 'complete)
+    (completion-ignore-case t)
+    (read-buffer-completion-ignore-case t)
+    ;; make cursor the width of the character it is under
+    ;; i.e. full width of a TAB
+    (x-stretch-cursor t)
+    (default-frame-alist '((fullscreen . maximized)))
+    (custom-file (expand-file-name "custom.el" user-emacs-directory))
 
-  )
-#+end_src
+    :config
+    (defun ponelat/disable-emacs-bars ()
+      (interactive)
+      (scroll-bar-mode -1)
+      (menu-bar-mode -1)
+      (tool-bar-mode -1))
+
+    (load-file custom-file)
+    :hook ((after-init . pending-delete-mode)
+  	 (after-init . ponelat/disable-emacs-bars)
+  	 ;; This probably belongs in `ponelat/disable-emacs-bars' but whatevs.
+  	 (after-init . (lambda () (window-divider-mode -1)))
+  	 (prog-mode . (lambda () (setq-local show-trailing-whitespace t)))))
+            #+end_src
 
 * Evil vim
 ** Main
@@ -101,50 +109,147 @@ I need to figure out: =(evil-mode . (lambda () (interactive) (modify-syntax-entr
     :custom (evil-undo-system 'undo-redo)
     :hook (after-init . evil-mode))
 #+end_src
+
 * Files and Dired
 #+begin_src emacs-lisp
-(use-package dired
-  :ensure nil
-  :defer
-  :hook ((dired-mode . dired-hide-details-mode)
-         (dired-mode . hl-line-mode))
-  :custom
-  (dired-do-revert-buffer t)
-  (dired-auto-revert-buffer t)
-  (delete-by-moving-to-trash t)
-  (dired-mouse-drag-files t)
-  (dired-dwim-target t)
-  (dired-listing-switches "-AlhoF --group-directories-first"))
+  (use-package dired
+    :ensure nil
+    :defer
+    :hook ((dired-mode . dired-hide-details-mode)
+           (dired-mode . hl-line-mode))
+    :custom
+    (dired-do-revert-buffer t)
+    (dired-auto-revert-buffer t)
+    (delete-by-moving-to-trash t)
+    (dired-mouse-drag-files t)
+    (dired-dwim-target t)
+    (dired-listing-switches "-AlhoF --group-directories-first"))
 
-(use-package all-the-icons-dired
-  :ensure t
-  :defer
-  :hook (dired-mode . all-the-icons-dired-mode)
-  :custom
-  (all-the-icons-dired-monochrome nil))
+  (use-package all-the-icons-dired
+    :ensure t
+    :defer
+    :hook (dired-mode . all-the-icons-dired-mode)
+    :custom
+    (all-the-icons-dired-monochrome nil))
 
-(use-package files
-  :ensure nil
-  :defer t
-  :custom
-  ;; Don't have backup
-  (backup-inhibited t)
-  ;; Don't save anything.
-  (auto-save-default nil)
-  ;; If file doesn't end with a newline on save, automatically add one.
-  (require-final-newline t))
+  (use-package files
+    :ensure nil
+    :defer t
+    :custom
+    ;; Don't have backup
+    (backup-inhibited t)
+    ;; Don't save anything.
+    (auto-save-default nil)
+    ;; If file doesn't end with a newline on save, automatically add one.
+    (require-final-newline t))
+
 #+end_src
-* COMMENT AI
-
+  
+Nice to have recent files nearby
 #+begin_src emacs-lisp
+  (add-to-list 'after-init-hook #'recentf-mode)
+#+end_src
 
+* AI
+
+I need a chat dialog with AI. For open-ended discussions.
+#+begin_src emacs-lisp
   (use-package gptel
     :ensure t
+    :bind (("C-c l" . gptel)
+  	 (:map gptel-mode
+  	       ("C-c l" . gptel-menu)))
     :config
-    (setq gptel-api-key (ponelat/get-api-key "api.openai.com")))
-
+    (setq gptel-api-key
+  	(auth-source-pick-first-password :host  "api.openai.com")))
 #+end_src
 
+** Custom Inline AI
+
+#+begin_src emacs-lisp :tangle "modules/ponelat-llm.el"
+  (require 'gptel)
+
+  (defun ponelat/insert-at-bottom (text)
+    "Insert TEXT at the bottom of the current buffer."
+    (goto-char (point-max))
+    (insert text)
+    (newline))  ;; Add a newline after inserting the text
+
+  (defun ponelat/gather-context ()
+    "Gather context for LLM requests and return as a string."
+    (let* (($context-parts '())
+           ($active-region (if (use-region-p)
+                               (buffer-substring-no-properties (region-beginning) (region-end))
+                             "No active region."))
+           ($buffer-name (buffer-name))
+           ($major-mode (symbol-name major-mode))
+           ($project-root (when (fboundp 'project-current)
+                            (let (($project (project-current)))
+                              (when $project
+                                (project-root $project)))))
+           ($llm-file (when $project-root
+                        (let (($file (expand-file-name ".llm.txt" $project-root)))
+                          (when (file-exists-p $file)
+                            (with-temp-buffer
+                              (insert-file-contents $file)
+                              (buffer-string))))))
+           ($context-string ""))
+      ;; Add parts to context
+      (push (format "Active Region:\n%s" $active-region) $context-parts)
+      (push (format "Buffer Name: %s" $buffer-name) $context-parts)
+      (push (format "Major Mode: %s" $major-mode) $context-parts)
+      (when $project-root
+        (push (format "Current Project: %s" $project-root) $context-parts))
+      (when $llm-file
+        (push (format "Contents of .llm.text:\n%s" $llm-file) $context-parts))
+      ;; Combine context parts
+      (setq $context-string (string-join (nreverse $context-parts) "\n"))
+      $context-string))
+
+  ;; (gptel-request "List of five countries"
+  ;;   :callback (lambda (response info)
+  ;; 	      (progn 
+  ;; 		(ponelat/insert-at-bottom (format "\n%s" response))
+  ;; 		(goto-char (point-max)))))
+
+
+  (defun ponelat/do-something-with-llm-result (response info)
+    "This is the default callback for 'doing something' with the result from the AI."
+    (insert (format "\n%s" response))
+    (newline))
+
+
+  (defun ponelat/invoke-llm-with-context (user-prompt)
+    "Prompt user for input, gather context, and invoke LLM completion."
+    (interactive "sPrompt: ")
+    (let ((context (ponelat/gather-context)))
+      (gptel-request (concat "Your are a concise programmer that responds with code and when extra details are needed, you will add those in the comments. Do not wrap code in markdown, reply only with the code. \n\n" context "\n" user-prompt)
+        :callback #'ponelat/do-something-with-llm-result)))  ;; Move to a new line after insertion
+
+
+  ;; Add to global leader if it's there
+  (if (fboundp 'ponelat/global-leader)
+      (ponelat/global-leader "l"  #'ponelat/invoke-llm-with-context))
+
+  (defun ponelat/grab-last-three-messages ()
+    "Grab the last three lines from the Messages buffer and put them into the kill ring."
+    (interactive)
+    (let ((messages-buffer (get-buffer "*Messages*")))
+      (when messages-buffer
+        (with-current-buffer messages-buffer
+          (let ((last-three-lines (mapconcat 'identity
+                                             (last (split-string (buffer-string) "\n" t) 3)
+                                             "\n")))
+            (kill-new last-three-lines)
+            (message "Last three lines copied to kill ring."))))))
+
+
+  (provide 'ponelat-llm)
+#+end_src
+#+begin_src emacs-lisp
+  ;; (use-package ponelat-llm
+
+#+end_src
 * Completions
 ** Fuzzy filtering of completion libs (orderless)
 I'd perfer =fzf= style, but orderless is good enough for now.
@@ -153,15 +258,97 @@ I'd perfer =fzf= style, but orderless is good enough for now.
     :ensure t
     :custom
     (completion-styles '(orderless)))
-  #+end_src
+#+end_src
+
 ** Vertico is for the minibuffer completions
+This is the minibuffer completion (the one that uses M-x).
+
+Need to add some vi-bindings inside this mode. 
 #+begin_src emacs-lisp
   (use-package vertico
     :ensure t
     :custom (vertico-cycle t)
+    :bind ("C-w" . backward-kill-word)
     :hook ((rfn-eshadow-update-overlay . vertico-directory-tidy)
-         (after-init . vertico-mode)))
+  	 (after-init . vertico-mode)))
 #+end_src
+
+** Corfu for the inline completions
+Corfu provides a nice completion interface.
+
+#+begin_src emacs-lisp
+  (use-package corfu
+    :ensure t
+    :custom
+    (corfu-auto t) ; Enable auto completion
+    (corfu-cycle t) ; Allow cycling through candidates
+    (corfu-quit-no-match 'separator) ; Quit on separator
+    :bind (:map corfu-map
+                ("C-SPC"      . corfu-insert-separator)
+                ("TAB"        . corfu-next)
+                ([tab]        . corfu-next)
+                ("S-TAB"      . corfu-previous)
+                ([backtab]    . corfu-previous)
+                ("S-<return>" . corfu-insert)
+                ("RET"        . corfu-insert))
+    :hook ((after-init . global-corfu-mode)
+  	 (after-init . corfu-history-mode)))
+#+end_src
+
+** Consult for something
+
+I'm not actually sure what `consult' is. An completion engine? 
+
+#+begin_src emac-lisp
+(use-package consult
+  :ensure
+  :commands (gopar/consult-line consult-buffer consult-bookmark consult-theme consult-line-thing-at-point)
+  :bind (("C-s" . consult-line-thing-at-point))
+  :config
+  ;; (setopt consult-project-function (lambda (_) (projectile-project-root)))
+  (setopt xref-show-xrefs-function #'consult-xref
+          xref-show-definitions-function #'consult-xref)
+  (setopt consult-narrow-key "<")
+  (setopt consult-line-start-from-top nil)
+  (consult-customize
+   consult-line
+   :add-history (seq-some #'thing-at-point '(region symbol)))
+
+  (defalias 'consult-line-thing-at-point 'consult-line)
+
+  (consult-customize
+   consult-line-thing-at-point
+   :initial (thing-at-point 'symbol))
+
+  (defun gopar/consult-line (&optional arg)
+    "Start consult search with selected region if any.
+If used with a prefix, it will search all buffers as well."
+    (interactive "p")
+    (let ((cmd (if current-prefix-arg '(lambda (arg) (consult-line-multi t arg)) 'consult-line)))
+      (if (use-region-p)
+          (let ((regionp (buffer-substring-no-properties (region-beginning) (region-end))))
+            (deactivate-mark)
+            (funcall cmd regionp))
+        (funcall cmd "")))))
+
+(use-package consult-flycheck
+ :ensure t
+ :commands consult-flycheck)
+
+#+end_src
+
+** Marginalia
+Adds annotations to the right-hand side of consult entries (and other??)
+#+begin_src emacs-lisp
+  (use-package marginalia
+    :ensure
+    :hook (after-init . marginalia-mode)
+    :init
+    ;; Must be in the :init section of use-package such that the mode gets
+    ;; enabled right away. Note that this forces loading the package.
+    (comment marginalia-mode))
+#+end_src
+
 * Keybindings
 
 #+begin_src emacs-lisp
@@ -176,7 +363,7 @@ Use Doom Themes since they have built in support for Solaire Mode
 #+begin_src emacs-lisp
   (use-package doom-themes
     :ensure t
-    :hook (emacs-startup . (lambda () (load-theme 'leuven)))
+    :hook (emacs-startup . (lambda () (load-theme 'default)))
     :custom
     (doom-gruvbox-brighter-comments t)
     :config
@@ -253,9 +440,18 @@ Use Doom Themes since they have built in support for Solaire Mode
     (evil-org-agenda-set-keys))
 #+end_src 
 
-I want to include lisp symbols as "word" in evil mode
-(modify-syntax-entry (string-to-char "-+*/=<>%&|_^$!~?") "w")
-
+** Org Modern (Theme, styling)
+#+begin_src emacs-lisp
+  (use-package org-modern
+    :ensure t
+    :custom
+    (org-modern-block-indent t)  ; to enable org-modern-indent when org-indent is active
+    (org-modern-hide-stars nil)
+    (org-modern-label-border 1)
+    :hook
+    (org-mode . org-modern-mode))
+#+end_src
+  
 * COMMENT TODOs
 I'd like to explore how AI will interact with this config.
 SOme ideas
