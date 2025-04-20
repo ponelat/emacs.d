@@ -35,11 +35,39 @@ Which translates to
   (setopt use-package-hook-name-suffix "-hook")
 #+end_src
 
-** Installing stuff
-TODO: I don't know what this does.
+** Load prefer newer
+This variable (needed before most use-package invocations)
+Will tell ~require~ to search for all candidates (instead of stopping at the first)
+And to use the newest one (based on last modify). 
 #+begin_src emacs-lisp
   (setq load-prefer-newer t)
 #+end_src
+
+** Cheatsheet for use-package
+This is mostly for me.
+
+
+| Key           | Description                                                 |
+|---------------+-------------------------------------------------------------|
+| :ensure       | Download the package if it's not present. Some shouldn't    |
+|               |                                                             |
+| :init         | Code to run before the package is loaded.                   |
+| :config       | Code to run after the package is loaded.                    |
+|               |                                                             |
+| :defer        | Load the package on demand.                                 |
+| *These defer* | If any below are present, they imply defter                 |
+| :bind         | Key bindings associated with the package.                   |
+| :bind*        | Bind keys on a specified keymap.                            |
+| :commands     | Declare functions that can be called interactively.         |
+| :hook         | Hook functions to run after the package is loaded.          |
+| :mode         | Automatically load the package for specified file patterns. |
+|               |                                                             |
+| :load-path    | Add directories to load path before loading the package.    |
+| :after        | Ensure this package is loaded after specified packages.     |
+| :diminish     | Use a specified string to diminish the mode line display.   |
+| *Extras*      |                                                             |
+| :straight     | Manage package installation via Straight.el.                |
+| :general      | Manage package installation via General.el.                 |
 
 * Littering files
 This helps make consistent the various custom and variable files that Emacs and Emacs packages generated.
@@ -96,7 +124,7 @@ Customizing some things that should be defaults ¯\_(ツ)_/¯
   	 ;; This probably belongs in `ponelat/disable-emacs-bars' but whatevs.
   	 (after-init . (lambda () (window-divider-mode -1)))
   	 (prog-mode . (lambda () (setq-local show-trailing-whitespace t)))))
-            #+end_src
+#+end_src
 
 * Evil vim
 ** Main
@@ -251,7 +279,8 @@ I need a chat dialog with AI. For open-ended discussions.
 
 #+end_src
 * Completions
-** Fuzzy filtering of completion libs (orderless)
+** Orderless - Fuzzy filtering
+Fuzzy filtering of completion libs.
 I'd perfer =fzf= style, but orderless is good enough for now.
 #+begin_src emacs-lisp
   (use-package orderless
@@ -260,29 +289,43 @@ I'd perfer =fzf= style, but orderless is good enough for now.
     (completion-styles '(orderless)))
 #+end_src
 
-** Vertico is for the minibuffer completions
+** Vertico - For the minibuffer
 This is the minibuffer completion (the one that uses M-x).
+It is very basic, in that it is only about live filtering.
 
-Need to add some vi-bindings inside this mode. 
+[[*Orderless - Fuzzy filtering][Orderless]] - For how you filter.
+[[*Marginalia][Marginalia]] - For annotations (right side + displaying keybindings, file info, etc).
+[[*Consult - Extended mini-buffer commands][Consult]] - For extended commands that leverage the minibuffer (consult-line, consult-buffer, consult-grep, ...)
+
+
 #+begin_src emacs-lisp
   (use-package vertico
     :ensure t
     :custom (vertico-cycle t)
+    ;; Need to add some vi-bindings inside this mode. 
     :bind ("C-w" . backward-kill-word)
+    ;; rfn (read-file-name) eshadow update overlay adds text properties to parts of file names
+    ;; .. that would be hidden based on the OS being run. And this hook adds a niceity from vertico.
     :hook ((rfn-eshadow-update-overlay . vertico-directory-tidy)
   	 (after-init . vertico-mode)))
 #+end_src
 
-** Corfu for the inline completions
+** Corfu - Inline completions
 Corfu provides a nice completion interface.
+
+Goes well with cape (completion-at-point extensions).
+Which add more completion-at-point-functions (capf).
 
 #+begin_src emacs-lisp
   (use-package corfu
     :ensure t
     :custom
-    (corfu-auto t) ; Enable auto completion
-    (corfu-cycle t) ; Allow cycling through candidates
-    (corfu-quit-no-match 'separator) ; Quit on separator
+    ; Enable auto completion
+    (corfu-auto t) 
+    ; Allow cycling through candidates
+    (corfu-cycle t) 
+    ; Quit on separator
+    (corfu-quit-no-match 'separator) 
     :bind (:map corfu-map
                 ("C-SPC"      . corfu-insert-separator)
                 ("TAB"        . corfu-next)
@@ -295,49 +338,36 @@ Corfu provides a nice completion interface.
   	 (after-init . corfu-history-mode)))
 #+end_src
 
-** Consult for something
+** Consult - Extended mini-buffer commands
 
-I'm not actually sure what `consult' is. An completion engine? 
+~consult~ is a collection of commands and a common interface.
+It is not ~vertico~, but rather a type of extension of it.
+Consider, ~switch-to-buffer~ command. With ~vertico~ you have a very decent, real-time completion
+for switching to buffers. Now with ~consult-buffer~. It builds on top of ~vertico~ (in fact, try it without!), but includes
+groups (buffers, files, etc), includes live preview of those buffers.
 
-#+begin_src emac-lisp
-(use-package consult
-  :ensure
-  :commands (gopar/consult-line consult-buffer consult-bookmark consult-theme consult-line-thing-at-point)
-  :bind (("C-s" . consult-line-thing-at-point))
-  :config
-  ;; (setopt consult-project-function (lambda (_) (projectile-project-root)))
-  (setopt xref-show-xrefs-function #'consult-xref
-          xref-show-definitions-function #'consult-xref)
-  (setopt consult-narrow-key "<")
-  (setopt consult-line-start-from-top nil)
-  (consult-customize
-   consult-line
-   :add-history (seq-some #'thing-at-point '(region symbol)))
+This "framework" of extended mini-buffer commands, includes async support, such as ~consult-grep~.
+It includes utilities, such as ~consult-line~ (which is like Swiper). 
 
-  (defalias 'consult-line-thing-at-point 'consult-line)
+It's useful. 
 
-  (consult-customize
-   consult-line-thing-at-point
-   :initial (thing-at-point 'symbol))
-
-  (defun gopar/consult-line (&optional arg)
-    "Start consult search with selected region if any.
-If used with a prefix, it will search all buffers as well."
-    (interactive "p")
-    (let ((cmd (if current-prefix-arg '(lambda (arg) (consult-line-multi t arg)) 'consult-line)))
-      (if (use-region-p)
-          (let ((regionp (buffer-substring-no-properties (region-beginning) (region-end))))
-            (deactivate-mark)
-            (funcall cmd regionp))
-        (funcall cmd "")))))
-
-(use-package consult-flycheck
- :ensure t
- :commands consult-flycheck)
+#+begin_src emacs-lisp
+  (use-package consult
+    :ensure t
+    :commands (consult-buffer consult-theme)
+    :bind (("C-s" . consult-line))
+    :config
+    ;; (setopt consult-project-function (lambda (_) (projectile-project-root)))
+    (setopt xref-show-xrefs-function #'consult-xref
+            xref-show-definitions-function #'consult-xref)
+    (setopt consult-narrow-key "<")
+    (setopt consult-line-start-from-top nil)
+    (consult-customize
+     consult-line
+     :add-history (seq-some #'thing-at-point '(region symbol))))
 
 #+end_src
-
-** Marginalia
+** Marginalia - Annotations in mini-buffer results
 Adds annotations to the right-hand side of consult entries (and other??)
 #+begin_src emacs-lisp
   (use-package marginalia
@@ -347,6 +377,22 @@ Adds annotations to the right-hand side of consult entries (and other??)
     ;; Must be in the :init section of use-package such that the mode gets
     ;; enabled right away. Note that this forces loading the package.
     (comment marginalia-mode))
+#+end_src
+** Embark - Right click-like menu for actions on "thing"
+
+This gives you a whole menu of commands to run, based on the "thing at point".
+It's most useful for stuff in the minibuffer. Since stuff in a normal buffer, I'd just use normal Emacs commands.
+
+I use the ~embark-export~ to get the contents of the minibufer exported to a buffer, with a best-guess at mode.
+You could also use the ~embark-collect~ for a dummer version of export, no mode, just the contents (includes Marginalia stuff).
+
+#+begin_src emacs-lisp
+  (use-package embark-consult
+    ;; To export the contents of the mini-buffer
+    ;; Should not conflict with vertico, but if it does, consider adding to vertico-map
+    :bind (:map minibuffer-mode-map
+  		("C-c C-e" . embark-export))
+    :ensure t)
 #+end_src
 
 * Keybindings
@@ -363,7 +409,8 @@ Use Doom Themes since they have built in support for Solaire Mode
 #+begin_src emacs-lisp
   (use-package doom-themes
     :ensure t
-    :hook (emacs-startup . (lambda () (load-theme 'default)))
+    ;; I'm using the default theme for now.
+  					; :hook (emacs-startup . (lambda () (load-theme 'default)))
     :custom
     (doom-gruvbox-brighter-comments t)
     :config
@@ -452,7 +499,7 @@ Use Doom Themes since they have built in support for Solaire Mode
     (org-mode . org-modern-mode))
 #+end_src
   
-* COMMENT TODOs
+* TODOs
 I'd like to explore how AI will interact with this config.
 SOme ideas
 ** Expose an MCP, which is just a list of commands.
@@ -485,6 +532,7 @@ This is the digest stage.
 Getting back into flow state. And seeing the loose threads (TODOs) that need pulling. Or digesting.
 
 * End
+
 ;;; Local Variables: ***
 ;;; eval: (add-hook 'after-save-hook #'org-babel-tangle nil t) ***
 ;;; End: ***
