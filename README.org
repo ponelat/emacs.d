@@ -22,6 +22,20 @@ And make the whole process of debugging init.el (later README.org) easier.
   (global-set-key  (kbd "C-x RET RET") (lambda () (interactive) (revert-buffer t t nil)))
 #+end_src
 
+* Ponelat specifics
+These are =ponelat= specific funtions (aka me) that are needed for other sections.
+
+** Secrets
+
+I need a way of grabbing secrets from my laptop.
+I'm gonna define helper that proxies. Folks who copy/paste can implement their own or use this one.
+
+#+begin_src emacs-lisp
+  (defun ponelat/get-secret (key)
+    "Grab a secret from the local system/laptop."
+    (auth-source-pick-first-password :host  key))
+#+end_src
+
 * Use package stuff
 
 Crash course on =use-package=: https://batsov.com/articles/2025/04/17/using-use-package-the-right-way/
@@ -185,11 +199,11 @@ I need a chat dialog with AI. For open-ended discussions.
   (use-package gptel
     :ensure t
     :bind (("C-c l" . gptel)
-  	 (:map gptel-mode
-  	       ("C-c l" . gptel-menu)))
+           (:map gptel-mode
+                 ("C-c l" . gptel-menu)))
     :config
     (setq gptel-api-key
-  	(auth-source-pick-first-password :host  "api.openai.com")))
+          (ponelat/get-secret "api.openai.com")))
 #+end_src
 
 ** Custom Inline AI
@@ -397,12 +411,25 @@ You could also use the ~embark-collect~ for a dummer version of export, no mode,
 
 * Keybindings
 
+There are flavours of keys, that I can use.
+I'd like them to be portable, but also tied to the modes that I'm using.
+
+There are Ctrl-based keys, <leader> keys (global and local, space and comma).
+
+
 #+begin_src emacs-lisp
-  (use-package which-key
-    :ensure t
-    :hook (after-init . which-key-mode)
-    :custom
-    (which-key-idle-delay 2))
+;; Just use the standard.
+(keymap-set global-map "C-s" #'save-buffer)
+#+end_src
+
+Helpful popup, when you press a key that's part of a sequence.
+If you know the first key or prefix key, you can see options. 
+#+begin_src emacs-lisp
+    (use-package which-key
+      :ensure t
+      :hook (after-init . which-key-mode)
+      :custom
+      (which-key-idle-delay 2))
 #+end_src
 * Themes
 Use Doom Themes since they have built in support for Solaire Mode
@@ -466,6 +493,20 @@ Use Doom Themes since they have built in support for Solaire Mode
     ;; TODO: Save history throughout sessions
     )
 #+end_src
+
+Simple function to split up a src block.
+It needs a keybinding! I was thinking of =C-c C-, C-,= to line up with the ~org-insert-structure-template~.
+#+begin_src emacs-lisp
+  (defun ponelat/org-mode-split-src-block ()
+    (interactive)
+    (let* ((lang (org-element-property :language (org-element-at-point))))
+      (end-of-line)
+      (insert "\n#+end_src\n")
+      (insert "\n#+begin_src " lang)
+      (forward-line -1)))
+#+end_src
+
+
 ** Org indent
 #+begin_src emacs-lisp
   (use-package org-indent
