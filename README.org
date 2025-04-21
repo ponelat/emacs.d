@@ -32,11 +32,11 @@ I'm gonna define helper that proxies. Folks who copy/paste can implement their o
 
 #+begin_src emacs-lisp
   (defun ponelat/get-secret (key)
-    "Grab a secret from the local system/laptop."
+    "Grab a secret from the local system/laptop.\nThis implementation uses authinfo."
     (auth-source-pick-first-password :host  key))
 #+end_src
 
-* Use package stuff
+* Loading packages / libs
 
 Crash course on =use-package=: https://batsov.com/articles/2025/04/17/using-use-package-the-right-way/
 
@@ -82,6 +82,25 @@ This is mostly for me.
 | *Extras*      |                                                             |
 | :straight     | Manage package installation via Straight.el.                |
 | :general      | Manage package installation via General.el.                 |
+
+** Load when two or more libs are loaded
+To accommodate bridging code, code that configures the integration between two libs, I want to write independent code blocks for them. But I also need both libs to be loaded, in either orde.r
+This macro was written by AI to help with that.
+
+#+begin_src emacs-lisp
+  (defmacro with-eval-after-loads (features &rest body)
+    "Run BODY after all FEATURES have been loaded."
+    (let ((handlers (mapcar (lambda (f)
+                               `(with-eval-after-load ',f
+                                  ($check-loaded)))
+                             features)))
+      `(progn
+         (defun $check-loaded ()
+           (when (cl-every #'featurep ',features)
+  	   ,@body))
+         ,@handlers
+         )))
+#+end_src
 
 * Littering files
 This helps make consistent the various custom and variable files that Emacs and Emacs packages generated.
