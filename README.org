@@ -171,6 +171,33 @@ You can run it as a service, but since it lazily starts the service (at least th
         (server-start)))
 #+end_src
 
+* TODO COMMENT Terminal
+~vterm~ is best right now, seems like full terminal support, which means I can use keybindings configured in my terminal.
+I can go as far as running emacs within it. Fun!
+
+Disabling ~evil-mode~ makes sense here, with two keybindings to help still treat it like a buffer.
+
+I need to figure out the states I want vterm in.
+Some ideas:
+- Use Emacs bindings only, good practice to have both
+- Use Normal evil mode for vterm-copy-mode ~C-c C-t~ (maybe make that explicit).
+- How to jump between windows? I don't want to go into =vterm-copy-mode= before I can jump.
+
+
+#+begin_src emacs-lisp
+  (use-package vterm
+    :ensure t
+    :bind
+    (("C-c C-t" . #'vterm-copy-mode)
+     ("C-x C-o" . #'other-window)))
+#+end_src
+
+#+begin_src emacs-lisp
+  (with-eval-after-loads (evil vterm)
+    (add-to-list 'evil-normal-state-modes 'vterm-copy-mode)
+    (add-to-list 'evil-emacs-state-modes 'vterm-mode))
+#+end_src
+
 * Evil vim
 ** Main
 The simplest evil I can muster.
