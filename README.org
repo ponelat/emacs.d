@@ -159,6 +159,18 @@ Customizing some things that should be defaults ¯\_(ツ)_/¯
   	 (prog-mode . (lambda () (setq-local show-trailing-whitespace t)))))
 #+end_src
 
+** Server / Daemon
+You can run it as a service, but since it lazily starts the service (at least the default NixOS service does), then mine as well get the benefits of starting it up manually, and seeing/debuggin the issues, instead of diving into ~systemctl~. So this section will start a server if none was started.
+
+#+begin_src emacs-lisp
+  (use-package server
+    :ensure nil
+    :defer 2 ;; Waits for 2 seconds idle time, before kicking it off. 
+    :config
+    (if (not (server-running-p))
+        (server-start)))
+#+end_src
+
 * Evil vim
 ** Main
 The simplest evil I can muster.
