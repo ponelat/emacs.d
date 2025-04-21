@@ -531,6 +531,7 @@ There are Ctrl-based keys, <leader> keys (global and local, space and comma).
 #+begin_src emacs-lisp
   ;; Just use the standard.
   (keymap-set global-map "C-s" #'save-buffer)
+  (keymap-set global-map "C-x b" #'consult-buffer)
 #+end_src
 
 Helpful popup, when you press a key that's part of a sequence.
