@@ -91,9 +91,9 @@ This macro was written by AI to help with that.
   (defmacro with-eval-after-loads (features &rest body)
     "Run BODY after all FEATURES have been loaded."
     (let ((handlers (mapcar (lambda (f)
-                               `(with-eval-after-load ',f
-                                  ($check-loaded)))
-                             features)))
+                              `(with-eval-after-load ',f
+                                 ($check-loaded)))
+                            features)))
       `(progn
          (defun $check-loaded ()
            (when (cl-every #'featurep ',features)
@@ -194,12 +194,11 @@ Some ideas:
 
 #+begin_src emacs-lisp
   (with-eval-after-loads (evil vterm)
-    (add-to-list 'evil-normal-state-modes 'vterm-copy-mode)
-    (add-to-list 'evil-emacs-state-modes 'vterm-mode))
+  		       (add-to-list 'evil-normal-state-modes 'vterm-copy-mode)
+  		       (add-to-list 'evil-emacs-state-modes 'vterm-mode))
 #+end_src
 
 * Evil vim
-** Main
 The simplest evil I can muster.
 
 I need to figure out: =(evil-mode . (lambda () (interactive) (modify-syntax-entry (string-to-char "-+*/=<>%&|_^$!~?") "w")))=
@@ -324,7 +323,7 @@ I need a chat dialog with AI. For open-ended discussions.
     (interactive "sPrompt: ")
     (let ((context (ponelat/gather-context)))
       (gptel-request (concat "Your are a concise programmer that responds with code and when extra details are needed, you will add those in the comments. Do not wrap code in markdown, reply only with the code. \n\n" context "\n" user-prompt)
-        :callback #'ponelat/do-something-with-llm-result)))  ;; Move to a new line after insertion
+  		   :callback #'ponelat/do-something-with-llm-result)))  ;; Move to a new line after insertion
 
 
   ;; Add to global leader if it's there
@@ -392,11 +391,11 @@ Which add more completion-at-point-functions (capf).
   (use-package corfu
     :ensure t
     :custom
-    ; Enable auto completion
+  					; Enable auto completion
     (corfu-auto t) 
-    ; Allow cycling through candidates
+  					; Allow cycling through candidates
     (corfu-cycle t) 
-    ; Quit on separator
+  					; Quit on separator
     (corfu-quit-no-match 'separator) 
     :bind (:map corfu-map
                 ("C-SPC"      . corfu-insert-separator)
@@ -463,7 +462,7 @@ You could also use the ~embark-collect~ for a dummer version of export, no mode,
     ;; To export the contents of the mini-buffer
     ;; Should not conflict with vertico, but if it does, consider adding to vertico-map
     :bind (:map minibuffer-mode-map
-  		("C-c C-e" . embark-export))
+  	      ("C-c C-e" . embark-export))
     :ensure t)
 #+end_src
 * Markdown
@@ -530,18 +529,18 @@ There are Ctrl-based keys, <leader> keys (global and local, space and comma).
 
 
 #+begin_src emacs-lisp
-;; Just use the standard.
-(keymap-set global-map "C-s" #'save-buffer)
+  ;; Just use the standard.
+  (keymap-set global-map "C-s" #'save-buffer)
 #+end_src
 
 Helpful popup, when you press a key that's part of a sequence.
 If you know the first key or prefix key, you can see options. 
 #+begin_src emacs-lisp
-    (use-package which-key
-      :ensure t
-      :hook (after-init . which-key-mode)
-      :custom
-      (which-key-idle-delay 2))
+  (use-package which-key
+    :ensure t
+    :hook (after-init . which-key-mode)
+    :custom
+    (which-key-idle-delay 2))
 #+end_src
 * Themes
 Use Doom Themes since they have built in support for Solaire Mode
@@ -652,7 +651,9 @@ It needs a keybinding! I was thinking of =C-c C-, C-,= to line up with the ~org-
     (org-mode . org-modern-mode))
 #+end_src
   
-* TODOs
+* COMMENT TODOs and WIP ideas
+**Keep this "COMMENT" so no code in here gets tangled.**
+
 I'd like to explore how AI will interact with this config.
 SOme ideas
 ** Expose an MCP, which is just a list of commands.
@@ -683,6 +684,18 @@ This is the digest stage.
 
 ** I'd like to be able to jump to places. With TODOs or something. To get RE-Excited and quickly get back into flow state.
 Getting back into flow state. And seeing the loose threads (TODOs) that need pulling. Or digesting.
+
+** Safe mode, safe startup
+I break Emacs sometimes, and when it starts up, I lose the tool I need to fix Emacs, Emacs itself!
+So here's an idea.
+Use git commits to track stable startups for Emacs. I.e., the last commit should be able to bootup with all existing plugins at the time.
+if Emacs fails to startup, restart into "Safe Mode", so that I can fix the issue.
+Although, with the new approach (not using Emacs daemon), it feels easier to debug. Either way, if I break something early on and I lose my evil mode, or other basic functionality.
+Having a safe mode (last commit) to start up is good. And I should commit regularly.
+
+This bleeds into the idea of a staging + production environment.
+Which bleeds over into buckets idea (scribbles > Notes > Articles), the "Hardening" idea.
+And touchs a little upon "Incremental, reproducible environments to hack features up".
 
 * End
 
