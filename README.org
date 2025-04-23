@@ -653,13 +653,16 @@ Use Doom Themes since they have built in support for Solaire Mode
 Simple function to split up a src block.
 It needs a keybinding! I was thinking of =C-c C-, C-,= to line up with the ~org-insert-structure-template~.
 #+begin_src emacs-lisp
-  (defun ponelat/org-mode-split-src-block ()
-    (interactive)
-    (let* ((lang (org-element-property :language (org-element-at-point))))
-      (end-of-line)
-      (insert "\n#+end_src\n")
-      (insert "\n#+begin_src " lang)
-      (forward-line -1)))
+  (with-eval-after-load 'org
+    (defun ponelat/org-mode-split-src-block ()
+      (interactive)
+      (let* ((lang (org-element-property :language (org-element-at-point))))
+        (end-of-line)
+        (insert "\n#+end_src\n")
+        (insert "\n#+begin_src " lang)
+        (forward-line -1)))
+    ;; Define the key
+    (general-def 'normal 'org-mode-map "C-c C-<" #'ponelat/org-mode-split-src-block))
 #+end_src
 
 
