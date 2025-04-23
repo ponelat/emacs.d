@@ -18,8 +18,7 @@ And make the whole process of debugging init.el (later README.org) easier.
   ;; C-M-u -> backward-up-list
   ;; C-M-d -> down-list
   ;; C-x C-e -> eval-last-sexp
-  (define-key emacs-lisp-mode-map "C-x C-E" #'eval-buffer)
-  (global-set-key  (kbd "C-x RET RET") (lambda () (interactive) (revert-buffer t t nil)))
+  (keymap-set global-map  "C-x RET" #'revert-buffer-quick)
 #+end_src
 
 * Ponelat specifics
