@@ -491,7 +491,7 @@ It's useful.
     :ensure t
     :commands (consult-buffer consult-theme)
     :general
-    (:states 'normal
+    (:states '(normal insert)
   	   "C-t" #'consult-buffer
   	   "C-/" #'consult-line
   	   "C-?" #'consult-outline)
