@@ -107,6 +107,41 @@ This helps make consistent the various custom and variable files that Emacs and 
   (use-package no-littering :ensure t :demand t)
 #+end_src
 
+* Keybindings setup
+There are flavours of keys, that I can use.
+I'd like them to be portable, but also tied to the modes that I'm using.
+
+** Evil and Keybindings
+I'm gonna use =general= to help with keybindings.
+I'd like all bindings in =use-package= to be in the emacs keymap they set, _and_ in 'normal state by default.
+..Or I just bite the bullet and give up the "this package has no evil in it" and accept that evil is a big part of my config. 
+
+There are Ctrl-based keys, <leader> keys (global and local, space and comma).
+
+I'm fighting to get basic keybindings working.
+Evil mode is making it tough, as is defered file loading. Which means i need to put those keybindings in the module that needs to be loaded, but I also have to account for "evil" mode.
+Unless I presume evil is loaded... grimace. 
+
+Gonna use general and the ~:general~ binding in use-packages. 
+#+begin_src emacs-lisp
+  (use-package general
+    :ensure t
+    :demand t
+    :config
+    (general-evil-setup))
+#+end_src
+
+** Which Key - help discoverying keybindings
+Helpful popup, when you press a key that's part of a sequence.
+If you know the first key or prefix key, you can see options. 
+#+begin_src emacs-lisp
+  (use-package which-key
+    :ensure t
+    :hook (after-init . which-key-mode)
+    :custom
+    (which-key-idle-delay 2))
+#+end_src
+
 * Emacs Built-Ins
 Going to configure all the built in packages first
 And any third party lib that are related to it will go under them.
@@ -348,6 +383,16 @@ I need a chat dialog with AI. For open-ended discussions.
   ;; (use-package ponelat-llm
 
 #+end_src
+
+* Buffers and Windows
+For completions, see: Completions
+
+#+begin_src emacs-lisp
+  (general-def "C-s" #'save-buffer)
+  (general-def "C-x C-k" #'kill-current-buffer)
+#+end_src
+
+#+end_src
 * Completions
 ** Orderless - Fuzzy filtering
 Fuzzy filtering of completion libs.
@@ -425,17 +470,20 @@ It's useful.
   (use-package consult
     :ensure t
     :commands (consult-buffer consult-theme)
-    :bind (("C-s" . consult-line))
+    :general
+    (:states 'normal
+  	   "C-t" #'consult-buffer
+  	   "C-/" #'consult-line
+  	   "C-?" #'consult-outline)
     :config
     ;; (setopt consult-project-function (lambda (_) (projectile-project-root)))
     (setopt xref-show-xrefs-function #'consult-xref
-            xref-show-definitions-function #'consult-xref)
+  	  xref-show-definitions-function #'consult-xref)
     (setopt consult-narrow-key "<")
     (setopt consult-line-start-from-top nil)
     (consult-customize
      consult-line
      :add-history (seq-some #'thing-at-point '(region symbol))))
-
 #+end_src
 ** Marginalia - Annotations in mini-buffer results
 Adds annotations to the right-hand side of consult entries (and other??)
@@ -518,29 +566,6 @@ Useful for AI, which responds in Markdown too.
 
 
     )
-#+end_src
-* Keybindings
-
-There are flavours of keys, that I can use.
-I'd like them to be portable, but also tied to the modes that I'm using.
-
-There are Ctrl-based keys, <leader> keys (global and local, space and comma).
-
-
-#+begin_src emacs-lisp
-  ;; Just use the standard.
-  (keymap-set global-map "C-s" #'save-buffer)
-  (keymap-set global-map "C-x b" #'consult-buffer)
-#+end_src
-
-Helpful popup, when you press a key that's part of a sequence.
-If you know the first key or prefix key, you can see options. 
-#+begin_src emacs-lisp
-  (use-package which-key
-    :ensure t
-    :hook (after-init . which-key-mode)
-    :custom
-    (which-key-idle-delay 2))
 #+end_src
 * Themes
 Use Doom Themes since they have built in support for Solaire Mode
