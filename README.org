@@ -285,6 +285,12 @@ This provides bindings in modes. I needed when I bumped into =magit=
   :config
   (evil-collection-init))
 #+end_src
+* Ledger mode
+
+Running my finances.
+#+begin_src emacs-lisp
+  (use-package ledger-mode
+    :ensure t)
 #+end_src
 
 * Files and Dired
