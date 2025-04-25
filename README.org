@@ -229,7 +229,7 @@ My muscle memory is bound to C-c C-C, to eval top-level form, and echo the resul
     :general
     ;; lisp-interaction-mode is the default *scratch* mode (as of Emacs 30.1)
     (:keymaps '(lisp-interaction-mode-map emacs-lisp-mode-map)
-  	   "C-c C-c" #'eval-defun))
+  	    "C-c C-c" #'eval-defun))
 #+end_src
 
 * Dictionary
@@ -266,7 +266,7 @@ PS: Future case, or even within the terminal. I stil want to "pull in a thing(-a
     (vterm-copy-mode . (lambda ()
   		       (if vterm-copy-mode
   			   (progn (message "Vterm Copy On")
-  			   (evil-local-mode -1))
+  				  (evil-local-mode -1))
   			 )))
     :general
     ("C-c C-j" #'vterm-copy-mode)
@@ -293,11 +293,11 @@ I need to figure out: =(evil-mode . (lambda () (interactive) (modify-syntax-entr
 
 This provides bindings in modes. I needed when I bumped into =magit=
 #+begin_src emacs-lisp
-(use-package evil-collection
-  :after evil
-  :ensure t
-  :config
-  (evil-collection-init))
+  (use-package evil-collection
+    :after evil
+    :ensure t
+    :config
+    (evil-collection-init))
 #+end_src
 * Ledger mode
 
@@ -421,7 +421,7 @@ I need a chat dialog with AI. For open-ended discussions.
     (interactive "sPrompt: ")
     (let ((context (ponelat/gather-context)))
       (gptel-request (concat "Your are a concise programmer that responds with code and when extra details are needed, you will add those in the comments. Do not wrap code in markdown, reply only with the code. \n\n" context "\n" user-prompt)
-  		   :callback #'ponelat/do-something-with-llm-result)))  ;; Move to a new line after insertion
+        :callback #'ponelat/do-something-with-llm-result)))  ;; Move to a new line after insertion
 
 
   ;; Add to global leader if it's there
@@ -494,7 +494,7 @@ It is very basic, in that it is only about live filtering.
     :custom (vertico-cycle t)
     ;; Need to add some vi-bindings inside this mode. 
     :general (:keymaps 'vertico-map
-  	   "C-w" 'backward-kill-word)
+  		     "C-w" 'backward-kill-word)
     ;; rfn (read-file-name) eshadow update overlay adds text properties to parts of file names
     ;; .. that would be hidden based on the OS being run. And this hook adds a niceity from vertico.
     :hook ((rfn-eshadow-update-overlay . vertico-directory-tidy)
