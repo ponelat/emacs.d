@@ -48,6 +48,14 @@ Which translates to
   (setopt use-package-hook-name-suffix "-hook")
 #+end_src
 
+
+Note: If you're missing a package (can't download melpa/.../xxx.tar).
+Run ~package-refresh-contents~
+
+#+begin_src emacs-lisp :tangle nil
+  (package-refresh-contents)
+#+end_src
+
 ** Load prefer newer
 This variable (needed before most use-package invocations)
 Will tell ~require~ to search for all candidates (instead of stopping at the first)
