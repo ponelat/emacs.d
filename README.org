@@ -269,6 +269,22 @@ I need to figure out: =(evil-mode . (lambda () (interactive) (modify-syntax-entr
   (use-package evil
     :custom (evil-undo-system 'undo-redo)
     :hook (after-init . evil-mode)
+    :init
+    (setq evil-want-integration t) ;; Wanted by evil-collection. This is optional since it's already set to t by default.
+    (setq evil-want-keybinding nil) ;; Wanted by evil-collection. 
+    :config
+    ;; This is to help jumping words in emacs-lisp (at least). 
+    (defalias #'forward-evil-word #'forward-evil-symbol))
+#+end_src
+
+This provides bindings in modes. I needed when I bumped into =magit=
+#+begin_src emacs-lisp
+(use-package evil-collection
+  :after evil
+  :ensure t
+  :config
+  (evil-collection-init))
+#+end_src
 #+end_src
 
 * Files and Dired
