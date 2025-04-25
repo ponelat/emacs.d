@@ -228,7 +228,7 @@ My muscle memory is bound to C-c C-C, to eval top-level form, and echo the resul
     :ensure nil
     :general
     (:states '(normal insert)
-  	   :keymap 'emacs-lisp-mode-map
+  	   :keymaps 'emacs-lisp-mode-map
   	   "C-c C-c" #'eval-defun))
     
 #+end_src
