@@ -150,6 +150,17 @@ If you know the first key or prefix key, you can see options.
     (which-key-idle-delay 2))
 #+end_src
 
+** Basic Keybindings (No Mode)
+
+I don't know where else to put this "open file" keybindings.
+
+#+begin_src emacs-lisp
+  (with-eval-after-load 'general
+    (general-def "C-c o e"
+      (lambda () (interactive)
+        (find-file (expand-file-name "README.org" user-emacs-directory)))))
+#+end_src
+
 * Emacs Built-Ins
 Going to configure all the built in packages first
 And any third party lib that are related to it will go under them.
@@ -263,14 +274,11 @@ PS: Future case, or even within the terminal. I stil want to "pull in a thing(-a
     :ensure t
     :hook
     (vterm-mode . (lambda () (evil-local-mode -1)))
-    (vterm-copy-mode . (lambda ()
-  		       (if vterm-copy-mode
-  			   (progn (message "Vterm Copy On")
-  				  (evil-local-mode -1))
-  			 )))
+    (vterm-copy-mode . (lambda () (if vterm-copy-mode (evil-local-mode -1))))
     :general
-    ("C-c C-j" #'vterm-copy-mode)
-    ("C-c C-k" #'vterm-copy-mode-done))
+    ("C-c o v" 'vterm)
+    (:keymaps 'vterm-mode-map "C-c C-j" #'vterm-copy-mode)
+    (:keymaps 'vterm-copy-mode-map "C-c C-j" #'vterm-copy-mode-done))
 
 #+end_src
 
