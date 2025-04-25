@@ -232,31 +232,46 @@ My muscle memory is bound to C-c C-C, to eval top-level form, and echo the resul
   	   "C-c C-c" #'eval-defun))
 #+end_src
 
-* TODO COMMENT Terminal
+* Dictionary
+~corfu~ uses ispell, and I'm too lazy to disable it. So going to add a dictionary (plain words list).
+
+#+begin_src emacs-lisp
+  (setq ispell-alternate-dictionary
+        (expand-file-name "english-words.txt" user-emacs-directory))
+#+end_src
+
+* Terminal
 ~vterm~ is best right now, seems like full terminal support, which means I can use keybindings configured in my terminal.
 I can go as far as running emacs within it. Fun!
 
-Disabling ~evil-mode~ makes sense here, with two keybindings to help still treat it like a buffer.
+I'm going to disable ~evil-mode~ and learn a bit of Emacs bindings, when I need to copy some text out of the ~vterm~ buffer.
+So the flow is:
+- Opening ~vterm~ will go disable ~evil-mode~
+- Hitting =C-c C-j= will start ~vterm-copy-mode~
+- Using Emacs keybindings (=C-n=, =C-p=, =C-a=, =C-e=) to move around
+- =C-SPC= to start a mark
+- =C-c C-j= to exit ~vterm-copy-mode~ and also yank the marked text.
 
-I need to figure out the states I want vterm in.
-Some ideas:
-- Use Emacs bindings only, good practice to have both
-- Use Normal evil mode for vterm-copy-mode ~C-c C-t~ (maybe make that explicit).
-- How to jump between windows? I don't want to go into =vterm-copy-mode= before I can jump.
+A bit long-winded, but gives me full power within the terminal with its =vi-bindings=.
+I'm lacking the ~evil-mode~ niceities in copy mode, but so far its ok.
 
+PS: Future case, or even within the terminal. I stil want to "pull in a thing(-at-point)" from another part.
+  
 
 #+begin_src emacs-lisp
   (use-package vterm
     :ensure t
-    :bind
-    (("C-c C-t" . #'vterm-copy-mode)
-     ("C-x C-o" . #'other-window)))
-#+end_src
+    :hook
+    (vterm-mode . (lambda () (evil-local-mode -1)))
+    (vterm-copy-mode . (lambda ()
+  		       (if vterm-copy-mode
+  			   (progn (message "Vterm Copy On")
+  			   (evil-local-mode -1))
+  			 )))
+    :general
+    ("C-c C-j" #'vterm-copy-mode)
+    ("C-c C-k" #'vterm-copy-mode-done))
 
-#+begin_src emacs-lisp
-  (with-eval-after-loads (evil vterm)
-  		       (add-to-list 'evil-normal-state-modes 'vterm-copy-mode)
-  		       (add-to-list 'evil-emacs-state-modes 'vterm-mode))
 #+end_src
 
 * Evil vim
@@ -478,7 +493,8 @@ It is very basic, in that it is only about live filtering.
     :ensure t
     :custom (vertico-cycle t)
     ;; Need to add some vi-bindings inside this mode. 
-    :bind ("C-w" . backward-kill-word)
+    :general (:keymaps 'vertico-map
+  	   "C-w" 'backward-kill-word)
     ;; rfn (read-file-name) eshadow update overlay adds text properties to parts of file names
     ;; .. that would be hidden based on the OS being run. And this hook adds a niceity from vertico.
     :hook ((rfn-eshadow-update-overlay . vertico-directory-tidy)
