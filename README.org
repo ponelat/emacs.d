@@ -559,7 +559,14 @@ It's useful.
     (setopt consult-line-start-from-top nil)
     (consult-customize
      consult-line
-     :add-history (seq-some #'thing-at-point '(region symbol))))
+     :add-history (seq-some #'thing-at-point '(region symbol))
+     consult-theme
+     :preview-key '(:debounce 0.2 any)
+     consult-ripgrep consult-git-grep consult-grep
+     consult-bookmark consult-recent-file consult-xref
+     consult--source-bookmark consult--source-recent-file
+     consult--source-project-recent-file
+     :preview-key "M-."))
 #+end_src
 ** Marginalia - Annotations in mini-buffer results
 Adds annotations to the right-hand side of consult entries (and other??)
