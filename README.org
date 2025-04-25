@@ -227,10 +227,9 @@ My muscle memory is bound to C-c C-C, to eval top-level form, and echo the resul
     ;; This is built-in to Emacs!
     :ensure nil
     :general
-    (:states '(normal insert)
-  	   :keymaps 'emacs-lisp-mode-map
+    ;; lisp-interaction-mode is the default *scratch* mode (as of Emacs 30.1)
+    (:keymaps '(lisp-interaction-mode-map emacs-lisp-mode-map)
   	   "C-c C-c" #'eval-defun))
-    
 #+end_src
 
 * TODO COMMENT Terminal
