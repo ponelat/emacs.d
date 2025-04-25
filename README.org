@@ -656,7 +656,7 @@ Use Doom Themes since they have built in support for Solaire Mode
   (use-package doom-themes
     :ensure t
     ;; I'm using the default theme for now.
-  					; :hook (emacs-startup . (lambda () (load-theme 'default)))
+    :hook (emacs-startup . (lambda () (load-theme 'doom-gruvbox)))
     :custom
     (doom-gruvbox-brighter-comments t)
     :config
