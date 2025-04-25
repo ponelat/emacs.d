@@ -333,15 +333,15 @@ Nice to have recent files nearby
   (add-to-list 'after-init-hook #'recentf-mode)
 #+end_src
 
-* AI
+* AI - gptel
 
 I need a chat dialog with AI. For open-ended discussions.
 #+begin_src emacs-lisp
   (use-package gptel
     :ensure t
-    :bind (("C-c l" . gptel)
-           (:map gptel-mode
-                 ("C-c l" . gptel-menu)))
+    :general
+    ("C-c l" #'gptel)
+    (:keymaps 'gptel-mode-map "C-c l" #'gptel-menu)
     :config
     (setq gptel-api-key
           (ponelat/get-secret "api.openai.com")))
