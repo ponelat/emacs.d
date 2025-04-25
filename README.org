@@ -434,6 +434,17 @@ I need a chat dialog with AI. For open-ended discussions.
 
 #+end_src
 
+* Git - Magit
+
+Start with a simple one.
+#+begin_src emacs-lisp
+  (use-package magit
+    :ensure t
+    :general
+    ("C-c g" #'magit))
+
+#+end_src
+
 * Buffers and Windows
 For completions, see: Completions
 
