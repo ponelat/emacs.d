@@ -268,7 +268,7 @@ I need to figure out: =(evil-mode . (lambda () (interactive) (modify-syntax-entr
 #+begin_src emacs-lisp
   (use-package evil
     :custom (evil-undo-system 'undo-redo)
-    :hook (after-init . evil-mode))
+    :hook (after-init . evil-mode)
 #+end_src
 
 * Files and Dired
