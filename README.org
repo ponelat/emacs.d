@@ -429,7 +429,7 @@ I need a chat dialog with AI. For open-ended discussions.
     (interactive "sPrompt: ")
     (let ((context (ponelat/gather-context)))
       (gptel-request (concat "Your are a concise programmer that responds with code and when extra details are needed, you will add those in the comments. Do not wrap code in markdown, reply only with the code. \n\n" context "\n" user-prompt)
-        :callback #'ponelat/do-something-with-llm-result)))  ;; Move to a new line after insertion
+  		   :callback #'ponelat/do-something-with-llm-result)))  ;; Move to a new line after insertion
 
 
   ;; Add to global leader if it's there
