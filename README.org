@@ -448,15 +448,30 @@ I need a chat dialog with AI. For open-ended discussions.
 
 #+end_src
 
-* Git - Magit
+* Git 
+
+** Magit
 
 Start with a simple one.
 #+begin_src emacs-lisp
   (use-package magit
     :ensure t
     :general
-    ("C-c g" #'magit))
+    ("C-c g g" #'magit))
 
+#+end_src
+
+** Git Gutter
+
+#+begin_src emacs-lisp
+  (use-package git-gutter
+    :ensure t
+    :hook (after-init . global-git-gutter-mode)
+    :general
+    ("C-c g n" #'git-gutter:next-hunk
+     "C-c g p" #'git-gutter:previous-hunk
+     "C-c g s" #'git-gutter:stage-hunk
+     "C-c g r" #'git-gutter:revert-hunk))
 #+end_src
 
 * Buffers and Windows
