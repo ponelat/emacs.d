@@ -35,6 +35,13 @@ I'm gonna define helper that proxies. Folks who copy/paste can implement their o
     (auth-source-pick-first-password :host  key))
 #+end_src
 
+Location of my projects:
+
+#+begin_src emacs-lisp
+  (defconst ponelat/projects-dir "/home/josh/projects"
+    "The folder that stores my projects.")
+#+end_src
+
 * Loading packages / libs
 
 Crash course on =use-package=: https://batsov.com/articles/2025/04/17/using-use-package-the-right-way/
@@ -150,7 +157,7 @@ If you know the first key or prefix key, you can see options.
     (which-key-idle-delay 2))
 #+end_src
 
-** Basic Keybindings (No Mode)
+** Open Files keybindings
 
 I don't know where else to put this "open file" keybindings.
 
@@ -158,7 +165,10 @@ I don't know where else to put this "open file" keybindings.
   (with-eval-after-load 'general
     (general-def "C-c o e"
       (lambda () (interactive)
-        (find-file (expand-file-name "README.org" user-emacs-directory)))))
+        (find-file (expand-file-name "README.org" user-emacs-directory))))
+    (general-def "C-c o c"
+      (lambda () (interactive)
+        (find-file (expand-file-name "dotfiles/nixos/common.nix" ponelat/projects-dir)))))
 #+end_src
 
 * Emacs Built-Ins
