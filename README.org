@@ -863,6 +863,15 @@ We'd also need to record the success cases, for the next step.
 *** With the QA done, it then looks to reduce the manual steps down to a codified test case, that can run quickly.
 This test case includes the QA environment, in case we want to get back into it, and varying degrees of tests for from smoke test (run all the time) to fuzzy testing (covering as many cases as possible).
 This is the digest stage.
+** Losing the focus away from AI and onto polishing.
+I keep fidlling with Emacs.
+Like getting ~vterm-mode~ to behave just so. To ensure my will is observed.
+AI would bring in a powerhouse stuff. But I remain fiddling with a tiny little hand-tool.
+Polishing and polishing.
+
+I'm reminded of power tools, how they can bang out a lot of material. But with slightly crude edges.
+I know it'll improve, but so far, it's still a little crude.
+Which means I may not be appreciating it's power. Or it really is crude. Hard to say.
 
 ** I'd like to be able to jump to places. With TODOs or something. To get RE-Excited and quickly get back into flow state.
 Getting back into flow state. And seeing the loose threads (TODOs) that need pulling. Or digesting.
