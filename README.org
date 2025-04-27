@@ -307,11 +307,165 @@ This provides bindings in modes. I needed when I bumped into =magit=
     :config
     (evil-collection-init))
 #+end_src
-* Ledger mode
+* File Modes
+** Ledger mode
 
 Running my finances.
 #+begin_src emacs-lisp
   (use-package ledger-mode
+    :ensure t)
+#+end_src
+** Markdown
+
+Useful for AI, which responds in Markdown too.
+#+begin_src emacs-lisp
+  (use-package markdown-mode
+    :ensure t
+    :hook
+    (markdown-mode . nb/markdown-unhighlight)
+    :custom
+    (markdown-header-scaling t)
+    (markdown-hide-urls t)
+    (markdown-fontify-code-blocks-natively t)
+    :config
+    (defvar nb/current-line '(0 . 0)
+      "(start . end) of current line in current buffer")
+    (make-variable-buffer-local 'nb/current-line)
+
+    (defun nb/unhide-current-line (limit)
+      "Font-lock function"
+      (let ((start (max (point) (car nb/current-line)))
+            (end (min limit (cdr nb/current-line))))
+        (when (< start end)
+          (remove-text-properties start end
+                                  '(invisible t display "" composition ""))
+          (goto-char limit)
+          t)))
+
+    (defun nb/refontify-on-linemove ()
+      "Post-command-hook"
+      (let* ((start (line-beginning-position))
+             (end (line-beginning-position 2))
+             (needs-update (not (equal start (car nb/current-line)))))
+        (setq nb/current-line (cons start end))
+        (when needs-update
+          (font-lock-fontify-block 3))))
+
+    (defun nb/markdown-unhighlight ()
+      "Enable markdown concealling"
+      (interactive)
+      (markdown-toggle-markup-hiding 'toggle)
+      (font-lock-add-keywords nil '((nb/unhide-current-line)) t)
+      (add-hook 'post-command-hook #'nb/refontify-on-linemove nil t))
+
+    ;; :custom-face
+    ;; (markdown-header-delimiter-face ((t (:foreground "#616161" :height 0.9))))
+    ;; (markdown-header-face-1 ((t (:height 1.6  :foreground "#A3BE8C" :weight extra-bold :inherit markdown-header-face))))
+    ;; (markdown-header-face-2 ((t (:height 1.4  :foreground "#EBCB8B" :weight extra-bold :inherit markdown-header-face))))
+    ;; (markdown-header-face-3 ((t (:height 1.2  :foreground "#D08770" :weight extra-bold :inherit markdown-header-face))))
+    ;; (markdown-header-face-4 ((t (:height 1.15 :foreground "#BF616A" :weight bold :inherit markdown-header-face))))
+    ;; (markdown-header-face-5 ((t (:height 1.1  :foreground "#b48ead" :weight bold :inherit markdown-header-face))))
+    ;; (markdown-header-face-6 ((t (:height 1.05 :foreground "#5e81ac" :weight semi-bold :inherit markdown-header-face))))
+
+
+    )
+#+end_src
+** Org
+#+begin_src emacs-lisp
+  (use-package org
+    :defer t
+    :custom
+    ;; Make sure we see syntax highlighting
+    (org-src-fontify-natively t)
+    ;; Should everything be hidden?
+    (org-startup-folded t)
+    (org-M-RET-may-split-line '((default . nil)))
+    ;; Hide stars
+    (org-hide-leading-stars t)
+    (org-hide-emphasis-markers nil)
+    ;; Show as utf-8 chars
+    (org-pretty-entities t)
+    ;; Don't indent the stars
+    (org-startup-indented nil)
+    (org-list-allow-alphabetical t)
+    (org-image-actual-width nil)
+    ;;
+    (org-fontify-whole-heading-line t)
+    (org-fontify-done-headline t)
+    ;;
+    (org-fontify-quote-and-verse-blocks t)
+    ;; See down arrow instead of "..." when we have subtrees
+    ;; (org-ellipsis "⤵")
+    ;; catch invisible edit
+    ( org-catch-invisible-edits 'show-and-error)
+    ;; What is this?? 
+    ;; (org-special-ctrl-a/e t)
+    (org-insert-heading-respect-content t)
+    :hook ((org-mode . org-indent-mode)
+           (org-mode . org-display-inline-images)
+           (org-mode . org-display-inline-images))
+    :config
+    (org-babel-do-load-languages
+     'org-babel-load-languages
+     '((emacs-lisp . t)
+       (shell . t)))
+    ;; TODO: Save history throughout sessions
+    )
+#+end_src
+
+Simple function to split up a src block.
+It needs a keybinding! I was thinking of =C-c C-, C-,= to line up with the ~org-insert-structure-template~.
+#+begin_src emacs-lisp
+  (with-eval-after-load 'org
+    (defun ponelat/org-mode-split-src-block ()
+      (interactive)
+      (let* ((lang (org-element-property :language (org-element-at-point))))
+        (end-of-line)
+        (insert "\n#+end_src\n")
+        (insert "\n#+begin_src " lang)
+        (forward-line -1)))
+    ;; Define the key
+    (general-def 'normal 'org-mode-map "C-c C-<" #'ponelat/org-mode-split-src-block))
+#+end_src
+
+
+*** Org indent
+#+begin_src emacs-lisp
+  (use-package org-indent
+    :ensure nil
+    :after org
+    :diminish
+    :custom
+    (org-indent-mode-turns-on-hiding-stars nil))
+#+end_src
+
+*** Evil Org
+#+begin_src emacs-lisp
+  (use-package evil-org
+    :ensure t
+    :after (evil org)
+    :hook (org-mode . (lambda () (evil-org-mode 1)))
+    :config
+    (require 'evil-org-agenda)
+    (evil-org-agenda-set-keys))
+#+end_src 
+
+*** COMMENT Org Modern (Theme, styling)
+#+begin_src emacs-lisp
+  (use-package org-modern
+    :ensure t
+    :custom
+    (org-modern-block-indent t)  ; to enable org-modern-indent when org-indent is active
+    (org-modern-hide-stars nil)
+    (org-modern-label-border 1)
+    :hook
+    (org-mode . org-modern-mode))
+#+end_src
+  
+** Nix and NixOS
+
+#+begin_src emacs-lisp
+  (use-package nix-mode
     :ensure t)
 #+end_src
 
@@ -457,7 +611,6 @@ I need a chat dialog with AI. For open-ended discussions.
 #+end_src
 
 * Git 
-
 ** Magit
 
 Start with a simple one.
@@ -618,61 +771,6 @@ You could also use the ~embark-collect~ for a dummer version of export, no mode,
   	      ("C-c C-e" . embark-export))
     :ensure t)
 #+end_src
-* Markdown
-
-Useful for AI, which responds in Markdown too.
-#+begin_src emacs-lisp
-  (use-package markdown-mode
-    :ensure t
-    :hook
-    (markdown-mode . nb/markdown-unhighlight)
-    :custom
-    (markdown-header-scaling t)
-    (markdown-hide-urls t)
-    (markdown-fontify-code-blocks-natively t)
-    :config
-    (defvar nb/current-line '(0 . 0)
-      "(start . end) of current line in current buffer")
-    (make-variable-buffer-local 'nb/current-line)
-
-    (defun nb/unhide-current-line (limit)
-      "Font-lock function"
-      (let ((start (max (point) (car nb/current-line)))
-            (end (min limit (cdr nb/current-line))))
-        (when (< start end)
-          (remove-text-properties start end
-                                  '(invisible t display "" composition ""))
-          (goto-char limit)
-          t)))
-
-    (defun nb/refontify-on-linemove ()
-      "Post-command-hook"
-      (let* ((start (line-beginning-position))
-             (end (line-beginning-position 2))
-             (needs-update (not (equal start (car nb/current-line)))))
-        (setq nb/current-line (cons start end))
-        (when needs-update
-          (font-lock-fontify-block 3))))
-
-    (defun nb/markdown-unhighlight ()
-      "Enable markdown concealling"
-      (interactive)
-      (markdown-toggle-markup-hiding 'toggle)
-      (font-lock-add-keywords nil '((nb/unhide-current-line)) t)
-      (add-hook 'post-command-hook #'nb/refontify-on-linemove nil t))
-
-    ;; :custom-face
-    ;; (markdown-header-delimiter-face ((t (:foreground "#616161" :height 0.9))))
-    ;; (markdown-header-face-1 ((t (:height 1.6  :foreground "#A3BE8C" :weight extra-bold :inherit markdown-header-face))))
-    ;; (markdown-header-face-2 ((t (:height 1.4  :foreground "#EBCB8B" :weight extra-bold :inherit markdown-header-face))))
-    ;; (markdown-header-face-3 ((t (:height 1.2  :foreground "#D08770" :weight extra-bold :inherit markdown-header-face))))
-    ;; (markdown-header-face-4 ((t (:height 1.15 :foreground "#BF616A" :weight bold :inherit markdown-header-face))))
-    ;; (markdown-header-face-5 ((t (:height 1.1  :foreground "#b48ead" :weight bold :inherit markdown-header-face))))
-    ;; (markdown-header-face-6 ((t (:height 1.05 :foreground "#5e81ac" :weight semi-bold :inherit markdown-header-face))))
-
-
-    )
-#+end_src
 * Themes
 Use Doom Themes since they have built in support for Solaire Mode
 #+begin_src emacs-lisp
@@ -693,98 +791,6 @@ Use Doom Themes since they have built in support for Solaire Mode
     (doom-themes-org-config))
 #+end_src
 
-* Org
-#+begin_src emacs-lisp
-  (use-package org
-    :defer t
-    :custom
-    ;; Make sure we see syntax highlighting
-    (org-src-fontify-natively t)
-    ;; Should everything be hidden?
-    (org-startup-folded t)
-    (org-M-RET-may-split-line '((default . nil)))
-    ;; Hide stars
-    (org-hide-leading-stars t)
-    (org-hide-emphasis-markers nil)
-    ;; Show as utf-8 chars
-    (org-pretty-entities t)
-    ;; Don't indent the stars
-    (org-startup-indented nil)
-    (org-list-allow-alphabetical t)
-    (org-image-actual-width nil)
-    ;;
-    (org-fontify-whole-heading-line t)
-    (org-fontify-done-headline t)
-    ;;
-    (org-fontify-quote-and-verse-blocks t)
-    ;; See down arrow instead of "..." when we have subtrees
-    ;; (org-ellipsis "⤵")
-    ;; catch invisible edit
-    ( org-catch-invisible-edits 'show-and-error)
-    ;; What is this?? 
-    ;; (org-special-ctrl-a/e t)
-    (org-insert-heading-respect-content t)
-    :hook ((org-mode . org-indent-mode)
-           (org-mode . org-display-inline-images)
-           (org-mode . org-display-inline-images))
-    :config
-    (org-babel-do-load-languages
-     'org-babel-load-languages
-     '((emacs-lisp . t)
-       (shell . t)))
-    ;; TODO: Save history throughout sessions
-    )
-#+end_src
-
-Simple function to split up a src block.
-It needs a keybinding! I was thinking of =C-c C-, C-,= to line up with the ~org-insert-structure-template~.
-#+begin_src emacs-lisp
-  (with-eval-after-load 'org
-    (defun ponelat/org-mode-split-src-block ()
-      (interactive)
-      (let* ((lang (org-element-property :language (org-element-at-point))))
-        (end-of-line)
-        (insert "\n#+end_src\n")
-        (insert "\n#+begin_src " lang)
-        (forward-line -1)))
-    ;; Define the key
-    (general-def 'normal 'org-mode-map "C-c C-<" #'ponelat/org-mode-split-src-block))
-#+end_src
-
-
-** Org indent
-#+begin_src emacs-lisp
-  (use-package org-indent
-    :ensure nil
-    :after org
-    :diminish
-    :custom
-    (org-indent-mode-turns-on-hiding-stars nil))
-#+end_src
-
-** Evil Org
-#+begin_src emacs-lisp
-  (use-package evil-org
-    :ensure t
-    :after (evil org)
-    :hook (org-mode . (lambda () (evil-org-mode 1)))
-    :config
-    (require 'evil-org-agenda)
-    (evil-org-agenda-set-keys))
-#+end_src 
-
-** Org Modern (Theme, styling)
-#+begin_src emacs-lisp
-  (use-package org-modern
-    :ensure t
-    :custom
-    (org-modern-block-indent t)  ; to enable org-modern-indent when org-indent is active
-    (org-modern-hide-stars nil)
-    (org-modern-label-border 1)
-    :hook
-    (org-mode . org-modern-mode))
-#+end_src
-  
 * COMMENT TODOs and WIP ideas
 **Keep this "COMMENT" so no code in here gets tangled.**
 
