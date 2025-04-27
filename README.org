@@ -277,11 +277,24 @@ PS: Future case, or even within the terminal. I stil want to "pull in a thing(-a
     (vterm-copy-mode . (lambda () (if vterm-copy-mode (evil-local-mode -1))))
     :general
     ("C-c o v" 'vterm)
-    (:keymaps 'vterm-mode-map "C-c C-j" #'vterm-copy-mode)
+    (:keymaps 'vterm-mode-map
+  	    "C-c C-j" #'vterm-copy-mode
+  	    "C-c w" 'evil-window-map
+  	    "C-c t" #'consult-buffer)
     (:keymaps 'vterm-copy-mode-map "C-c C-j" #'vterm-copy-mode-done))
 
 #+end_src
 
+
+Your terminal will have a theme: This would get overwritten by Emacs if everything is correctly set up.
+Fish will have a theme, this is mostly for auto-suggest candidates and the command you're currently typing in.
+
+If you =fish= shell has some weird colours in ~vterm-mode~, then it could be because it's diverged from default (which uses named colors, not absolute hex).
+To reset it:
+
+#+begin_example sh 
+ fish_config theme choose 'fish defalut'
+#+end_src
 * Evil vim
 The simplest evil I can muster.
 
