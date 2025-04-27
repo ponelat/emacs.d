@@ -270,8 +270,8 @@ So the flow is:
 - Opening ~vterm~ will go disable ~evil-mode~
 - Hitting =C-c C-j= will start ~vterm-copy-mode~
 - Using Emacs keybindings (=C-n=, =C-p=, =C-a=, =C-e=) to move around
-- =C-SPC= to start a mark
-- =C-c C-j= to exit ~vterm-copy-mode~ and also yank the marked text.
+  - =C-SPC= to start a mark
+  - =C-c C-j= to exit ~vterm-copy-mode~ and also yank the marked text.
 
 A bit long-winded, but gives me full power within the terminal with its =vi-bindings=.
 I'm lacking the ~evil-mode~ niceities in copy mode, but so far its ok.
@@ -282,16 +282,13 @@ PS: Future case, or even within the terminal. I stil want to "pull in a thing(-a
 #+begin_src emacs-lisp
   (use-package vterm
     :ensure t
-    :hook
-    (vterm-mode . (lambda () (evil-local-mode -1)))
-    (vterm-copy-mode . (lambda () (if vterm-copy-mode (evil-local-mode -1))))
-    :general
-    ("C-c o v" 'vterm)
+    :general ("C-c o v" 'vterm)
     (:keymaps 'vterm-mode-map
   	    "C-c C-j" #'vterm-copy-mode
   	    "C-c w" 'evil-window-map
-  	    "C-c t" #'consult-buffer)
-    (:keymaps 'vterm-copy-mode-map "C-c C-j" #'vterm-copy-mode-done))
+  	    "C-c t" #'consult-buffer-other-window)
+    (:keymaps 'vterm-copy-mode-map
+  	    "C-c C-j" #'vterm-copy-mode-done))
 
 #+end_src
 
@@ -303,30 +300,52 @@ If you =fish= shell has some weird colours in ~vterm-mode~, then it could be bec
 To reset it:
 
 #+begin_example sh 
- fish_config theme choose 'fish defalut'
+fish_config theme choose 'fish defalut'
 #+end_src
-* Evil vim
-The simplest evil I can muster.
+** TODO Evil Collection messes with Vterm. Disable or adapt
 
-I need to figure out: =(evil-mode . (lambda () (interactive) (modify-syntax-entry (string-to-char "-+*/=<>%&|_^$!~?") "w")))=
+** TODO Have a way of spinning a process "into Emacs"
+
+I'm thinking of opening up a terminal, mucking about, then spinning up a long-term process.
+Which should detach from the terminal and go into some Emacs buffer. That has more control over it.
+Like parsing it's output or simply hiding it, and allowing vterm to carry on. 
+
+* Evil Mode
+
+Trying to keep it as simple as possible, while still feeling in control.
+
+So far, I've figured out how to disable evil entirely (using the ~evil-buffer-regexps~ alist)
                     
 #+begin_src emacs-lisp
   (use-package evil
-    :custom (evil-undo-system 'undo-redo)
-    :hook (after-init . evil-mode)
+    ;; Too many things depend on evil mode, going to demand it.
+    :demand t
+    :hook
+    (after-init . evil-mode)
     :init
-    (setq evil-want-integration t) ;; Wanted by evil-collection. This is optional since it's already set to t by default.
-    (setq evil-want-keybinding nil) ;; Wanted by evil-collection. 
+    ;; Wanted by evil-collection.
+    ;; ..`-want-integration` is optional since it's already set to t by default.
+    (setq evil-want-integration t
+  	evil-want-keybinding nil) 
+    :custom
+    ;; Undo doesn't work without this.
+    (evil-undo-system 'undo-redo)
     :config
-    ;; This is to help jumping words in emacs-lisp (at least). 
+    ;; Disable evil for vterm (and its copy-mode) using buffer regexp name.
+    ;; ..Setting initial state to nil, doesn't help much.
+    ;; ..(evil-set-initial-state 'vterm-mode nil)
+    (add-to-list 'evil-buffer-regexps '("^\\*vterm\\*.*" . nil) )
+
+    ;; This is to help jumping words, including searching with "*", in emacs-lisp (at least).
     (defalias #'forward-evil-word #'forward-evil-symbol))
 #+end_src
 
+** Evil Collection
 This provides bindings in modes. I needed when I bumped into =magit=
 #+begin_src emacs-lisp
   (use-package evil-collection
-    :after evil
     :ensure t
+    :after evil
     :config
     (evil-collection-init))
 #+end_src
