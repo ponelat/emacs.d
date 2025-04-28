@@ -163,6 +163,8 @@ I don't know where else to put this "open file" keybindings.
 
 #+begin_src emacs-lisp
   (with-eval-after-load 'general
+    (general-def "C-c o o" #'consult-buffer)
+    (general-def "C-c o O" #'consult-buffer-other-window)
     (general-def "C-c o e"
       (lambda () (interactive)
         (find-file (expand-file-name "README.org" user-emacs-directory))))
