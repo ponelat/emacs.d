@@ -42,6 +42,41 @@ Location of my projects:
     "The folder that stores my projects.")
 #+end_src
 
+* Utility functions
+
+#+begin_src emacs-lisp
+
+    (defun u/read-file-into-string (filePath)
+      "Return a list of lines of a file at filePath."
+      (with-temp-buffer
+        (insert-file-contents filePath)
+        (buffer-string)))
+
+    ;; From http://xahlee.info/emacs/emacs/elisp_read_file_content.html
+    (defun u/read-lines (filePath)
+      "Return a list of lines of a file at filePath."
+      (with-temp-buffer
+        (insert-file-contents filePath)
+        (split-string (buffer-string) "\n" t)))
+    
+  (defun u/use-region-bounds ()
+    "Returns the bounds if `use-region-p' is t."
+    (if (use-region-p)
+        (cons (region-beginning) (region-end))))
+  
+(defun u/replace-bounds (str bounds)
+  "Replace BOUNDS with STR."
+  (let ((beg (car bounds))
+         (end (cdr bounds)))
+    (goto-char beg)
+    (delete-region (car bounds) (cdr bounds))
+    (insert str)))
+
+#+end_src
+
+#+RESULTS:
+: u/replace-bounds
+
 * Loading packages / libs
 
 Crash course on =use-package=: https://batsov.com/articles/2025/04/17/using-use-package-the-right-way/
@@ -163,6 +198,7 @@ I don't know where else to put this "open file" keybindings.
 
 #+begin_src emacs-lisp
   (with-eval-after-load 'general
+    (general-def "C-c j" #'execute-extended-command)
     (general-def "C-c o o" #'consult-buffer)
     (general-def "C-c o O" #'consult-buffer-other-window)
     (general-def "C-c o e"
@@ -172,6 +208,29 @@ I don't know where else to put this "open file" keybindings.
       (lambda () (interactive)
         (find-file (expand-file-name "dotfiles/nixos/common.nix" ponelat/projects-dir)))))
 #+end_src
+
+** Quickly assign a temp key to a command
+
+#+begin_src emacs-lisp
+    
+  (defconst ponelat/quick-key-prefix (kbd "C-c C-e")
+    "The prefix key sequence for quick key assignments.")
+
+  (defun ponelat/assign-quick-key ()
+    "Temporarily assign a hot key to an interactive command."
+    (interactive)
+    (let* ((command (intern (completing-read
+                             "Command: " obarray #'commandp t nil)))
+           (letter (read-char "Press a letter (a-z): " nil t)))
+      (if (and (>= letter ?a) (<= letter ?z))
+          (let ((key (kbd (concat (key-description ponelat/quick-key-prefix) " " (string letter)))))
+            (global-set-key key command)
+            (message "%s is assigned to `%s`." (key-description key) command))
+        (message "Invalid input. Please enter a letter a-z."))))
+#+end_src
+
+#+RESULTS:
+: ponelat/assign-quick-key
 
 * Emacs Built-Ins
 Going to configure all the built in packages first
@@ -351,6 +410,28 @@ This provides bindings in modes. I needed when I bumped into =magit=
     :config
     (evil-collection-init))
 #+end_src
+** Evil Commenting/Uncommenting
+
+To easily comment and uncomment code in Evil mode, we can utilize the `evil-commentary` package which provides simple key bindings for this task.
+
+#+begin_src emacs-lisp
+  (use-package evil-commentary
+    :ensure t
+    :diminish evil-commentary-mode
+    :hook (prog-mode . evil-commentary-mode))
+#+end_src
+
+*** Keybindings
+
+With `evil-commentary`, the following keybindings can be used:
+
+| Key Mapping      | Action                     |
+|------------------+---------------------------|
+| `gc`             | Toggle comment on the current line or selected region. |
+| `gcc`            | Comment or uncomment the current line.   |
+| `gci`            | Comment region (interactive).             |
+| `gcu`            | Uncomment region (interactive).           |
+
 * File Modes
 ** Ledger mode
 
@@ -359,6 +440,117 @@ Running my finances.
   (use-package ledger-mode
     :ensure t)
 #+end_src
+
+Adding some custom functions based on my hacky accounting system.
+#+begin_src emacs-lisp
+  (defun ponelat/insert-ledger-account-into-string ()
+    "Completes and inserts an account from ledger file"
+    (interactive)
+    (save-mark-and-excursion
+      (when-let ((bounds 
+  		  (or (u/use-region-bounds)
+  		      (bounds-of-thing-at-point 'filename)))
+  		 (account 
+  		  (completing-read "Account: " (u/read-lines "/home/josh/projects/accounts/accounts.txt"))))
+  	(u/replace-bounds account bounds))))
+
+  (defun ponelat/insert-ledger-batch-rule ()
+    "Grabs a rule from batch-rules.edn to add to rules.edn file."
+    (interactive)
+    (insert
+      (completing-read "Rule: " (u/read-lines "/home/josh/projects/accounts/batch-rules.edn"))))
+#+end_src
+
+#+RESULTS:
+: ponelat/insert-ledger-batch-rule
+
+#+begin_src emacs-lisp
+  ;;; Add parent-prefix discovery and allow OLD not in postings
+
+  (defun ponlat/ledger--collect-accounts (&optional beg end)
+    "Return sorted unique account names from postings."
+    (let ((seen (make-hash-table :test #'equal)))
+      (ponlat/ledger--each-posting
+       (lambda (s e _o _c)
+         (puthash (buffer-substring-no-properties s e) t seen))
+       beg end)
+      (sort (hash-table-keys seen) #'string-lessp)))
+
+  (defun ponlat/ledger--collect-prefixes (accounts)
+    "Return all parent prefixes found in ACCOUNTS (excluding the accounts themselves)."
+    (let ((seen (make-hash-table :test #'equal)))
+      (dolist (a accounts)
+        (let ((start 0))
+          (while (string-match ":" a start)
+            (let ((pref (substring a 0 (match-beginning 0))))
+              (puthash pref t seen))
+            (setq start (1+ (match-beginning 0))))))
+      (let ((pref (make-hash-table :test #'equal)))
+        ;; keep only pure parents (i.e., not full accounts when overlap)
+        (maphash (lambda (k _v)
+                   (unless (member k accounts) (puthash k t pref)))
+                 seen)
+        (sort (hash-table-keys pref) #'string-lessp))))
+
+  (defun ponlat/ledger--compute-new (cur old new parent-p)
+    "Return CUR renamed from OLD->NEW. If PARENT-P, affect OLD and OLD:*."
+    (cond
+     ((not parent-p)
+      (when (string-equal cur old) new))
+     ((string-equal cur old) new)
+     ((string-prefix-p (concat old ":") cur)
+      (concat new (substring cur (length old))))
+     (t nil)))
+
+  ;;;###autoload
+  (defun ponlat/ledger-rename-account (old new &optional parent-p)
+    "Rename ledger account OLD -> NEW in region or whole buffer.
+  If PARENT-P, also rename all children (OLD:*). Allows OLD to be a parent
+  that has no direct postings."
+    (interactive
+     (let* ((beg (when (use-region-p) (region-beginning)))
+            (end (when (use-region-p) (region-end)))
+            (accounts (ponlat/ledger--collect-accounts beg end))
+            (prefixes (ponlat/ledger--collect-prefixes accounts))
+            (candidates (append accounts prefixes))
+            ;; allow free input for OLD so a parent with no direct postings is OK
+            (old (completing-read "Rename account (parent or full): "
+                                  candidates nil nil))
+            (children (seq-filter (lambda (a)
+                                    (or (string-equal a old)
+                                        (string-prefix-p (concat old ":") a)))
+                                  accounts))
+            (default-new (if (string-match "\\`\\(.*?\\)\\(:.*\\)\\'" old)
+                             ;; nudge: change last segment a bit if desired
+                             old
+                           old))
+            (new (completing-read (format "New name for %s: " old)
+                                  candidates nil nil default-new))
+            (parent-p (if (and (not (member old accounts))
+                               (seq-some (lambda (a) (string-prefix-p (concat old ":") a))
+                                         accounts))
+                          (y-or-n-p (format "“%s” has no direct postings but has %d child(ren). Rename children too? "
+                                            old (length children)))
+                        (y-or-n-p (format "Treat “%s” as a parent and rename all children? " old)))))
+       (list old new parent-p)))
+    (unless (and (stringp old) (stringp new) (not (string-empty-p old)))
+      (user-error "Need valid OLD and NEW account names"))
+    (save-excursion
+      (save-restriction
+        (when (use-region-p)
+          (narrow-to-region (region-beginning) (region-end)))
+        (ponlat/ledger--each-posting
+         (lambda (s e _o _c)
+           (let* ((cur (buffer-substring-no-properties s e))
+                  (repl (ponlat/ledger--compute-new cur old new parent-p)))
+             (when repl
+               (goto-char s) (delete-region s e) (insert repl)))))))
+    (message "Renamed%s: %s → %s"
+             (if parent-p " (parent+children)" "")
+             old new))
+#+end_src
+
+
 ** Markdown
 
 Useful for AI, which responds in Markdown too.
@@ -553,19 +745,58 @@ Nice to have recent files nearby
   (add-to-list 'after-init-hook #'recentf-mode)
 #+end_src
 
+Grabbing the current file name.
+
+#+begin_src emacs-lisp
+  (defun ponlat/kill-path (&optional relative)
+    "Kill path(s) of current buffer file or dired selection.
+  With prefix argument RELATIVE (C-u), kill path(s) relative to the project root.
+  In `dired-mode`, operate on marked files (or file at point if none marked).
+  In normal buffers, operate on the file visited by the buffer."
+    (interactive "P")
+    (let* ((files (cond
+                   ((derived-mode-p 'dired-mode)
+                    (dired-get-marked-files))
+                   ((buffer-file-name)
+                    (list (buffer-file-name)))
+                   (t (user-error "No file associated with this buffer"))))
+           (project (when (fboundp 'project-current)
+                      (project-current)))
+           (root (when project (car (project-roots project))))
+           (paths (mapcar (lambda (f)
+                            (if (and relative root)
+                                (file-relative-name f root)
+                              f))
+                          files))
+           (joined (string-join paths "\n")))
+      (kill-new joined)
+      (message "Killed %s path%s: %s"
+               (if relative "relative" "absolute")
+               (if (> (length files) 1) "s" "")
+               joined)))
+#+end_src
+
 * AI - gptel
 
 I need a chat dialog with AI. For open-ended discussions.
 #+begin_src emacs-lisp
   (use-package gptel
     :ensure t
+    :config
+    (gptel-make-anthropic "Claude"
+      :stream nil
+      :key (ponelat/get-secret "api.anthropic.com"))
+
     :general
     ("C-c l" #'gptel)
+    ("C-c L" #'gptel-send)
     (:keymaps 'gptel-mode-map "C-c l" #'gptel-menu)
-    :config
-    (setq gptel-api-key
-          (ponelat/get-secret "api.openai.com")))
+    :custom
+    (gptel-model 'gpt-4o)
+    (gptel-api-key (ponelat/get-secret "api.openai.com")))
 #+end_src
+
+#+RESULTS:
 
 ** Custom Inline AI
 
@@ -654,6 +885,17 @@ I need a chat dialog with AI. For open-ended discussions.
 
 #+end_src
 
+* API HTTP
+Stuff for working with APIs.
+
+#+begin_src emacs-lisp
+  (use-package restclient
+    :ensure t
+    :config
+    (progn
+      (add-to-list 'auto-mode-alist '("\\.rest\\'" . restclient-mode))))
+#+end_src
+
 * Git 
 ** Magit
 
@@ -687,7 +929,12 @@ For completions, see: Completions
   (general-def "C-x C-k" #'kill-current-buffer)
 #+end_src
 
+*** Avy for jumping to places
+#+begin_src emacs-lisp
+  (use-package avy
+    :ensure t)
 #+end_src
+
 * Completions
 ** Orderless - Fuzzy filtering
 Fuzzy filtering of completion libs.
@@ -772,7 +1019,7 @@ It's useful.
   	   "C-/" #'consult-line
   	   "C-?" #'consult-outline)
     :config
-    ;; (setopt consult-project-function (lambda (_) (projectile-project-root)))
+    ;; (setopt consult-project-function (lambda (_) (project-root (project-current)))
     (setopt xref-show-xrefs-function #'consult-xref
   	  xref-show-definitions-function #'consult-xref)
     (setopt consult-narrow-key "<")
@@ -788,6 +1035,9 @@ It's useful.
      consult--source-project-recent-file
      :preview-key "M-."))
 #+end_src
+
+#+RESULTS:
+
 ** Marginalia - Annotations in mini-buffer results
 Adds annotations to the right-hand side of consult entries (and other??)
 #+begin_src emacs-lisp
@@ -834,6 +1084,180 @@ Use Doom Themes since they have built in support for Solaire Mode
     ;; Corrects (and improves) org-mode's native fontification.
     (doom-themes-org-config))
 #+end_src
+* Emacs Commands (homegrown)
+A little tool to help me run cli commands from Emacs, based on an xml file called .emacs-commands.xml.
+This should be expanded into a rich-client architecture.
+Where the file describes what's needed, and the server will provide an interface and a way to fulfill it.
+E.g., the file has "cd $DIR{directory}" or something, and the client can replace $DIR with _a_ directory. Using heuristics and other attributes mentioned in the file for that DIR.
+o
+
+** The functions
+#+begin_src emacs-lisp
+    (progn
+    ;;; Emacs-Commands.xml, execute project files
+    (require 'seq)
+
+    (defun emacs-commands/project-root ()
+      (project-root (project-current)))
+    (defun emacs-commands/project-name ()
+      (project-name (project-current)))
+
+    (defun emacs-commands/string-template (hash str)
+      "Replace all instances of the HASH keys with their values in STR."
+      (seq-reduce
+        (lambda (acc key)
+          (replace-regexp-in-string key (gethash key hash) acc t t))
+        (hash-table-keys hash) str))
+
+    (defun emacs-commands/hash-get-arg-values (args-nodes)
+      "Extracts arguments out of the XML node ARGS-NODES. Optionally adds PREFIX to the key names."
+      (seq-reduce
+        (lambda (acc arg-node)
+          (let* ((key (xml-get-attribute arg-node 'name))
+                  (file-from (xml-get-attribute-or-nil arg-node 'file-from))
+                  (file-from-values (if file-from
+                                 (let ((default-directory (emacs-commands/project-root)))
+                                   (file-expand-wildcards file-from))))
+
+                  (file-contents (xml-get-attribute-or-nil arg-node 'file-contents))
+                  (file-contents-values (if file-contents
+                                 (let ((default-directory (emacs-commands/project-root)))
+                                   (u/read-lines file-contents))))
+
+                  (child-values
+                    (mapcar
+                      (lambda (node)
+                        (string-trim (car (xml-node-children node))))
+                      (xml-get-children arg-node 'value)))
+                  (values (append child-values file-from-values file-contents-values))
+                  (default-value (xml-get-attribute-or-nil arg-node 'default))
+                  (value
+                    (completing-read (format "%s: " key) values nil nil default-value)))
+            (puthash (format "$%s" key) value acc)
+            )
+          acc)
+        (xml-get-children args-nodes 'arg)
+        (make-hash-table :test 'equal)))
+
+
+    (defun emacs-commands/execute-command (command base-dir)
+      "It does something"
+      (let* (
+              (cmd-node (car (xml-get-children command 'cmd)))
+              (cmd-string (string-trim (car (xml-node-children cmd-node))))
+              (args (emacs-commands/hash-get-arg-values command))
+              (title (xml-get-attribute command 'title))
+              ($dir (xml-get-attribute command 'dir))
+              (dir
+                (if (string-match "^/" $dir)  ; Absolute path
+                  $dir
+                  (concat (file-name-as-directory base-dir) $dir)))
+              (cmd-compiled (emacs-commands/string-template args cmd-string))
+              (stdout-buffer-name (format "*Emacs Commands %s*" title dir))
+              (stderr-buffer-name (format "*Emacs Command %s - Error*" title))
+              (stdout-buffer (get-buffer stdout-buffer-name))
+              (stderr-buffer (get-buffer stderr-buffer-name)))
+
+        (progn
+          (when stdout-buffer
+            (kill-buffer stdout-buffer))
+          (async-shell-command
+            (format "cd %s && %s" dir cmd-compiled)
+            stdout-buffer-name
+            stderr-buffer-name)
+          (switch-to-buffer-other-frame stdout-buffer-name))))
+
+    (defun emacs-commands/pick-command (root-xml)
+      "Pick the command node based on `completing-read' on the command[title]."
+      (let* ((root-xml (car root-xml))
+              (commands (xml-get-children root-xml 'command))
+              (command-titles (mapcar (lambda (node) (string-trim (xml-get-attribute node 'title))) commands))
+              (command-pick (completing-read (format"%s: " (emacs-commands/project-name)) command-titles))
+              (command (seq-find (lambda (command) (equal command-pick (xml-get-attribute command 'title))) commands)))
+        command))
+
+
+     (defconst ponelat/emacs-commands-template
+  "<emacs>
+    <command title=\"Some title\" dir=\".\" >
+
+      <cmd>
+        nix-shell -p cowsay --run \"cowsay Hello $NAME\"
+      </cmd>
+
+      <arg name=\"NAME\" default=\"Josh\" >
+        <value> Hezzie </value>
+        <value> Josh </value>
+      </arg>
+
+    </command>
+
+  </emacs>")
+
+     (defun emacs-commands/insert-xml-arg ()
+       "It does something"
+       (interactive)
+
+       (insert "
+      <arg name=\"NAME\" default=\"Josh\" >
+        <value> Hezzie </value>
+        <value> Josh </value>
+      </arg>
+  "))
+
+
+     (defun ponelat/emacs-commands ()
+      "
+  Runs emacs-commands from local project.
+
+  In the root of your project get a file named .emacs-commands.xml with the following
+  <emacs>
+    <command title=\"Some title\" dir=\".\" >
+
+      <cmd>
+        cowsay Hello $NAME
+      </cmd>
+
+      <arg name=\"NAME\" default=\"Josh\" >
+        <value> Hezzie </value>
+        <value> Josh </value>
+      </arg>
+
+    </command>
+
+  </emacs>
+  "
+      (interactive)
+      (let* ((emacs-command-name ".emacs-commands.xml")
+              (base-dir (project-root (project-current)))
+              (xml-path (concat (file-name-as-directory base-dir) emacs-command-name))
+              (xml-root (xml-parse-file xml-path))
+              (command (emacs-commands/pick-command xml-root)))
+        (emacs-commands/execute-command command base-dir)))
+
+     (defun ponelat/emacs-commands-open ()
+       "It opens the .emacs-commands.xml relative for this project(ile)."
+       (interactive)
+       (find-file
+         (concat
+           (file-name-as-directory
+             (project-current)) ".emacs-commands.xml"))
+
+       (if (equal "" (string-trim (buffer-string)))
+         (insert ponelat/emacs-commands-template)))
+
+     )
+#+end_src
+
+#+RESULTS:
+: ponelat/emacs-commands-open
+
+** The keyboard shortcuts
+#+begin_src emacs-lisp
+  (general-def "C-c r" #'ponelat/emacs-commands)
+#+end_src
+
+#+RESULTS:
 
 * COMMENT TODOs and WIP ideas
 **Keep this "COMMENT" so no code in here gets tangled.**
@@ -889,6 +1313,7 @@ Having a safe mode (last commit) to start up is good. And I should commit regula
 This bleeds into the idea of a staging + production environment.
 Which bleeds over into buckets idea (scribbles > Notes > Articles), the "Hardening" idea.
 And touchs a little upon "Incremental, reproducible environments to hack features up".
+
 
 * End
 
