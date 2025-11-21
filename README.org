@@ -604,9 +604,25 @@ Useful for AI, which responds in Markdown too.
     ;; (markdown-header-face-6 ((t (:height 1.05 :foreground "#5e81ac" :weight semi-bold :inherit markdown-header-face))))
 
 
-    )
+     )
+
+
+** Typescript 
+This is in addition to the treesitter mode, because svelte-mode depends on this one. That may change. 
+#+begin_src emacs-lisp
+  (use-package typescript-mode
+    :ensure t
+    :custom
+    (typescript-indent-level 2))
 #+end_src
-** Org
+** Svelte
+
+#+begin_src emacs-lisp
+  (use-package svelte-mode
+    :ensure t)
+#+end_src
+
+  ** Org
 #+begin_src emacs-lisp
   (use-package org
     :defer t
@@ -703,6 +719,40 @@ It needs a keybinding! I was thinking of =C-c C-, C-,= to line up with the ~org-
 #+begin_src emacs-lisp
   (use-package nix-mode
     :ensure t)
+#+end_src
+
+* LSP 
+
+This is tricky, because of requiring (and sometimes installing) language servers. But we need it for that sweet, sweet auto complete.
+I'm going with eglot, in the hope that it's simplicity will work well with NixOS.
+
+*** Eglot
+#+begin_src emacs-lisp
+  (use-package eglot
+    :ensure t
+    :hook ((( typescript-mode )
+  	  . eglot-ensure))
+    :config
+    (add-to-list 'eglot-server-programs
+  	       '(svelte-mode . ("svelteserver" "--stdio")))
+    ;; (add-to-list 'eglot-server-programs
+    ;; 	       '(svelte-mode . ("/nix/store/ywxy0fi5rng1ayhfz8bda1fb47zd3khx-svelte-language-server-0.17.0/bin/svelteserver" "--stdio")))
+
+
+    :custom
+    ;; These were grabbed from https://andreyor.st/posts/2023-09-09-migrating-from-lsp-mode-to-eglot/
+    (eglot-autoshutdown t)
+    (eglot-events-buffer-size 0)
+    (eglot-extend-to-xref nil)
+    (eglot-ignored-server-capabilities
+     '(:hoverProvider
+       :documentHighlightProvider
+       :documentFormattingProvider
+       :documentRangeFormattingProvider
+       :documentOnTypeFormattingProvider
+       :colorProvider
+       :foldingRangeProvider))
+    (eglot-stay-out-of '(yasnippet)))
 #+end_src
 
 * Files and Dired
@@ -1017,7 +1067,7 @@ It's useful.
     (:states '(normal insert)
   	   "C-t" #'consult-buffer
   	   "C-/" #'consult-line
-  	   "C-?" #'consult-outline)
+  	   "C-?" #'consult-ripgrep)
     :config
     ;; (setopt consult-project-function (lambda (_) (project-root (project-current)))
     (setopt xref-show-xrefs-function #'consult-xref
@@ -1314,9 +1364,7 @@ This bleeds into the idea of a staging + production environment.
 Which bleeds over into buckets idea (scribbles > Notes > Articles), the "Hardening" idea.
 And touchs a little upon "Incremental, reproducible environments to hack features up".
 
-
 * End
-
 ;;; Local Variables: ***
 ;;; eval: (add-hook 'after-save-hook #'org-babel-tangle nil t) ***
 ;;; End: ***
